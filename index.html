@@ -762,7 +762,7 @@ let polMode='edit', polOrigNro='', polOrigId='', polOrigDoc='', polOrigCli='', p
 function _dl(id,arr){return '<datalist id="'+id+'">'+arr.map(x=>'<option value="'+String(x).replace(/"/g,'&quot;')+'"></option>').join('')+'</datalist>';}
 function openPol(mode,p){
   polMode=mode; polOrigNro=(p&&p.nro)||''; polOrigId=(p&&p._id)||''; polOrigDoc=(p&&p.doc)||''; polOrigCli=(p&&p.cli)||''; polOrigRamo=(p&&p.ramo)||''; polOrigDesc=(p&&p.obs)||''; polOrigPremio=(p&&p.pa!=null?p.pa:''); polOrigFin=(p&&p.ven)||'';
-  const v=p?{'Asegurado':p.cli||'','Cuit o Dni':p.doc||'','Compañia':p.comp||'','Codigo':p.codigo||'','Seccion':p.ramo||'','Periodo':p.periodo||'','Poliza':p.nro||'','Incio vigencia':p.ini||'','Fin de Vigencia':p.ven||'','Premio':(p.pa!=null?p.pa:''),'Cuota mensual':(p.pm!=null?p.pm:''),'Descripcion':p.obs||'','Telefono':(p.tel||''),'Mail':(p.email||'')}:{};
+  const v=p?{'Asegurado':p.cli||'','Cuit o Dni':p.doc||'','Compañia':p.comp||'','Codigo':p.codigo||'','Seccion':p.ramo||'','Periodo':p.periodo||'','Poliza':p.nro||'','Incio vigencia':p.ini||'','Fin de Vigencia':p.ven||'','Premio':(p.pa!=null?p.pa:''),'Cuota mensual':(p.pm!=null?p.pm:''),'Descripcion':p.obs||'','Telefono':(p.tel||(typeof _telOf==='function'?_telOf(p):'')||''),'Mail':(p.email||(function(){try{var C=(DATA&&DATA.contactos)||{};var dd=p.doc?String(p.doc).replace(/\D/g,''):'';var k='N'+_nnG(p.cli||'').replace(/ /g,'');return (dd&&C['D'+dd]&&C['D'+dd].email)||(C[k]&&C[k].email)||'';}catch(e){return '';}})()||'')}:{};
   document.getElementById('polTitle').textContent=mode==='add'?'Nueva póliza':'Editar póliza';
   var _pbj=document.getElementById('polBaja'); if(_pbj)_pbj.style.display=(mode==='edit'?'':'none');
   let html='';
