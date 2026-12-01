@@ -115,6 +115,38 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#212a3e}
  .filters{grid-template-columns:1fr}
  .card .v{font-size:23px}
 }
+.vr-intro{color:#98a2b8;font-size:13.5px;line-height:1.55;margin:-2px 0 16px;max-width:780px}
+.vr-intro b{color:#dfe5f3;font-weight:700}
+.vr-kpis{margin-bottom:16px}
+.vr-g2{margin-bottom:16px}
+.vr-sub{background:#131a28;border:1px solid #273048;border-radius:12px;padding:15px}
+.vr-sub h2{font-size:14px;margin:0;color:#aab8ff}
+.vr-hint{color:#707a90;font-size:12px;margin:8px 0 12px;line-height:1.45}
+.vr-cnt{display:inline-block;background:#3a1d22;color:#ff8585;border-radius:20px;padding:1px 8px;font-size:11px;font-weight:700;vertical-align:middle;margin-left:4px}
+.vr-cnt.cero{background:#262e40;color:#98a2b8}
+.vr-resp{display:flex;gap:5px;flex-wrap:wrap}
+.vr-rp{background:#1f2737;border:1px solid #38415a;color:#aeb6c8;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.vr-rp:hover{border-color:#4a5676}
+.vr-rp.on{background:#5b7cfa;border-color:#5b7cfa;color:#fff}
+.vr-ag{max-height:300px;overflow:auto}
+.vr-row{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:9px;cursor:pointer;border-left:3px solid #2a3346}
+.vr-row:hover{background:#1c2434}
+.vr-row+.vr-row{margin-top:3px}
+.vr-row.venc{border-left-color:#ff5a5a}
+.vr-row.hoy{border-left-color:#ffb020}
+.vr-when{min-width:78px;font-size:11.5px;font-weight:700;line-height:1.35}
+.vr-when span{display:block;font-weight:600;color:#7d879c;font-size:11px}
+.vr-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;color:#e6e9f2}
+.vr-est{font-size:12px;color:#98a2b8;white-space:nowrap}
+.vr-who{font-size:11px;font-weight:700;background:#243049;color:#9db4ff;border-radius:20px;padding:2px 9px;white-space:nowrap}
+.vr-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.vr-tile{background:#1a2131;border:1px solid #2a3346;border-radius:10px;padding:12px 10px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.vr-tile:hover{border-color:#3f4e71}
+.vr-tile.on{border-color:#5b7cfa;background:#1d2740}
+.vr-tile .n{font-size:22px;font-weight:750;line-height:1}
+.vr-tile .l{font-size:11px;color:#8a93a8;margin-top:5px;line-height:1.3}
+@media(max-width:767px){.vr-tiles{grid-template-columns:repeat(3,1fr)}.vr-when{min-width:68px}}
+@media(max-width:480px){.vr-tiles{grid-template-columns:repeat(2,1fr)}.vr-est{display:none}}
 </style>
 </head>
 <body>
@@ -205,7 +237,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#212a3e}
     </div>
   </div>
 
-  <div id="t-vr" class="hidden"><div class="panel"><div class="hh"><h2>💙 Vida y Retiro <span class="muted" id="vrSub" style="font-weight:400"></span></h2><div style="display:flex;gap:8px;align-items:center"><button class="btn sec mini" onclick="if(window.vrAnalisis)vrAnalisis()">📊 Análisis</button><button class="btn sec mini" onclick="if(window.vrAddProspecto)vrAddProspecto()">+ Prospecto</button></div></div><div id="vrChips" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px"></div><div id="vrBody"></div></div></div>
+  <div id="t-vr" class="hidden"><div class="panel"><div class="hh"><h2>&#128153; Vida y Retiro <span class="muted" id="vrSub" style="font-weight:400"></span></h2><div style="display:flex;gap:8px;align-items:center"><button class="btn sec mini" onclick="if(window.vrAnalisis)vrAnalisis()">&#128202; An&aacute;lisis</button><button class="btn sec mini" onclick="if(window.vrAddProspecto)vrAddProspecto()">+ Prospecto</button></div></div><div id="vrIntro" class="vr-intro"></div><div id="vrKpis" class="cards vr-kpis"></div><div class="grid2 vr-g2"><div class="vr-sub"><div class="hh" style="margin-bottom:0"><h2>Pr&oacute;ximos contactos<span id="vrAgCnt" class="vr-cnt"></span></h2><div id="vrResp" class="vr-resp"></div></div><div class="vr-hint">Vencidos, de hoy y de los pr&oacute;ximos 14 d&iacute;as. Toc&aacute; un nombre para abrir su ficha.</div><div id="vrAgenda" class="vr-ag"></div></div><div class="vr-sub"><h2>Estado de la gesti&oacute;n</h2><div class="vr-hint">Toc&aacute; un estado para ver esos clientes en la lista de abajo.</div><div id="vrEstados" class="vr-tiles"></div></div></div><div id="vrChips" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px"></div><div id="vrBody"></div></div></div>
   <div id="vrModal" style="display:none;position:fixed;inset:0;background:rgba(5,8,15,.72);z-index:60;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px"><div style="max-width:1160px;width:100%"><div id="vrFichaBody"></div></div></div>
 
   <div id="t-ia" class="hidden"><div class="panel"><div class="hh"><h2>🤖 Asistente IA <span class="muted" id="iaSub" style="font-weight:400">· responde con tu cartera en vivo</span></h2></div><div id="iaMsgs" style="display:flex;flex-direction:column;gap:10px;min-height:120px;max-height:52vh;overflow:auto;padding:4px 2px"></div><div id="iaChips" style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px"></div><div style="display:flex;gap:8px"><input id="iaInp" placeholder="Preguntá o pedí algo… (ej: ¿qué vence esta semana?)" style="flex:1;background:#0f1726;border:1px solid #2a3346;color:inherit;border-radius:8px;padding:10px 12px;font:inherit"><button class="btn" id="iaSend" type="button">Enviar</button></div></div></div>
@@ -1949,6 +1981,7 @@ function vrBuild(){
     o.proximo=(f&&f.proximo)||'';
     o.noInteresa=!!(f&&f.noInteresa);
     o.fijado=!!(f&&f.fijado);
+    o.responsable=(f&&f.responsable)||'';
     o.vendidoVida=!!(f&&(f.ventas||(DATA.vr.ventas||[]).some(function(v){return v.cli===o.id&&/vida/i.test(v.producto||'');})));
     o.prioridad=(f&&f.prioridad)||vrPrioAuto(o,f);
     if(!o.tel){ var _ex=(window._telExtra&&window._telExtra(o.cli)); if(_ex)o.tel=_ex; }
@@ -2018,26 +2051,119 @@ var VRFILT='todos';
 var VRFILTROS=[['todos','Todos'],['Ambos','Ambos'],['Mala praxis','Mala praxis'],['Auto','Auto'],['Retiro sin vida','Retiro sin vida'],['nego','En negociacion'],['Prospecto','Prospectos']];
 function _prioBadge(p){var col=p==='Alta'?'#ff8585':p==='Baja'?'#8a97ad':'#ffcf7a';return '<span class="badge" style="background:'+col+'22;color:'+col+';border:1px solid '+col+'55">'+p+'</span>';}
 function _estCol(e){return e==='Vendido'?'#37c66b':e==='No interesado'?'#8a97ad':e==='Interesado'||e==='Cotizado'?'#ffcf7a':e==='Contactado'?'#8fb4ff':'#b8c2d4';}
+var VRESTADO='';
+var VRRESP='todos';
+var VRRESPS=['Javier','Mart\u00edn','Mary'];
+function _dmyS(iso){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||''));return m?(m[3]+'/'+m[2]+'/'+m[1].slice(2)):'';}
+function _diasA(iso){var x=new Date(_todayIso()+'T12:00:00'),y=new Date(iso+'T12:00:00');return Math.round((y-x)/86400000);}
+function _vrVigente(o){return !!o.proximo&&!o.noInteresa&&o.estado!=='Vendido'&&o.estado!=='No interesado';}
+function _vrAgenda(all){
+  var l=new Date(); l.setDate(l.getDate()+14);
+  var lim=l.getFullYear()+'-'+String(l.getMonth()+1).padStart(2,'0')+'-'+String(l.getDate()).padStart(2,'0');
+  return all.filter(function(o){return _vrVigente(o)&&o.proximo<=lim;})
+            .sort(function(a,b){return a.proximo<b.proximo?-1:(a.proximo>b.proximo?1:0);});
+}
+function _vrKpis(all){
+  var hoy=_todayIso(),alta=0,hoyN=0,gest=0,ret=0;
+  all.forEach(function(o){
+    if(o.prioridad==='Alta')alta++;
+    if(_vrVigente(o)&&o.proximo<=hoy)hoyN++;
+    if(o.estado==='Contactado'||o.estado==='Interesado'||o.estado==='Cotizado')gest++;
+    if(o.retiro&&!o.vendidoVida)ret++;
+  });
+  var V=(DATA.vr&&DATA.vr.ventas)||[],nv=0,nr=0,prima=0;
+  V.forEach(function(x){ if(/vida/i.test(x.producto||''))nv++; else if(/retiro/i.test(x.producto||''))nr++; prima+=_num(x.prima); });
+  return {tot:all.length,alta:alta,hoy:hoyN,gest:gest,ret:ret,vtas:V.length,nv:nv,nr:nr,prima:prima};
+}
+function _vrCard(k,v,d,al){return '<div class="card'+(al?' alert':'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="d">'+d+'</div></div>';}
+
 window.renderVR=function(){
   var body=document.getElementById('vrBody'); if(!body)return;
   var all=vrBuild();
   var _vq=((document.getElementById('q')||{}).value||'').toLowerCase();
   function _qok(o){ return !_vq || (((o.cli||'')+' '+(o.doc||'')).toLowerCase().indexOf(_vq)>=0); }
+
+  /* ----- resumen de arriba ----- */
+  var K=_vrKpis(all);
+  var intro=document.getElementById('vrIntro');
+  if(intro)intro.innerHTML='<b>'+K.tot+'</b> clientes para ofrecer vida o retiro: <b>'+K.alta+'</b> de prioridad alta y <b>'+K.ret+'</b> que ya tienen retiro y todav\u00eda no tienen vida.';
+  var kp=document.getElementById('vrKpis');
+  if(kp){
+    var det=[]; if(K.nv)det.push(K.nv+' de vida'); if(K.nr)det.push(K.nr+' de retiro'); if(K.prima)det.push(_fmt(K.prima)+'/mes');
+    kp.innerHTML=_vrCard('Candidatos',K.tot,'en tu cartera')
+      +_vrCard('Prioridad alta',K.alta,'para llamar primero')
+      +_vrCard('Para contactar hoy',K.hoy,'vencidos o de hoy',K.hoy>0)
+      +_vrCard('En gesti\u00f3n',K.gest,'contactados, interesados o cotizados')
+      +_vrCard('Ventas cerradas',K.vtas,det.length?det.join(' \u00b7 '):'todav\u00eda ninguna');
+  }
+
+  /* ----- proximos contactos ----- */
+  var ag=_vrAgenda(all);
+  var rp=document.getElementById('vrResp');
+  if(rp){
+    var opts=[['todos','Todos']].concat(VRRESPS.map(function(n){return [n,n];}));
+    rp.innerHTML=opts.map(function(x){
+      var n=x[0]==='todos'?ag.length:ag.filter(function(o){return o.responsable===x[0];}).length;
+      return '<button type="button" class="vr-rp'+(VRRESP===x[0]?' on':'')+'" data-r="'+_esc(x[0])+'">'+_esc(x[1])+(x[0]==='todos'?'':' '+n)+'</button>';
+    }).join('');
+    [].forEach.call(rp.querySelectorAll('.vr-rp'),function(el){el.onclick=function(){VRRESP=el.getAttribute('data-r');renderVR();};});
+  }
+  var agf=ag.filter(function(o){return VRRESP==='todos'||o.responsable===VRRESP;});
+  var cnt=document.getElementById('vrAgCnt');
+  if(cnt){cnt.textContent=agf.length;cnt.className='vr-cnt'+(agf.length?'':' cero');}
+  var agb=document.getElementById('vrAgenda');
+  if(agb){
+    if(!agf.length){
+      agb.innerHTML='<div class="muted" style="padding:14px 4px;font-size:13px">'+(VRRESP==='todos'?'No hay contactos agendados para los pr\u00f3ximos 14 d\u00edas.':'No hay nada agendado para '+_esc(VRRESP)+'.')+'</div>';
+    } else {
+      var hoy=_todayIso();
+      agb.innerHTML=agf.map(function(o){
+        var cls='',tit='',col='#8fb4ff';
+        if(o.proximo<hoy){cls=' venc';tit='Vencido';col='#ff6b6b';}
+        else if(o.proximo===hoy){cls=' hoy';tit='Hoy';col='#ffb020';}
+        else{var d=_diasA(o.proximo);tit='En '+d+' d\u00eda'+(d!==1?'s':'');}
+        var hr=_fmtHora((o.ficha&&o.ficha.proximoHora)||'');
+        return '<div class="vr-row'+cls+'" data-vr="'+_esc(o.id)+'">'
+          +'<div class="vr-when" style="color:'+col+'">'+tit+'<span>'+_dmyS(o.proximo)+(hr?(' \u00b7 '+hr):'')+'</span></div>'
+          +'<div class="vr-nm">'+_esc(o.cli||'(sin nombre)')+'</div>'
+          +'<div class="vr-est" style="color:'+_estCol(o.estado)+'">'+_esc(o.estado)+'</div>'
+          +(o.responsable?('<div class="vr-who">'+_esc(o.responsable)+'</div>'):'')
+          +'</div>';
+      }).join('');
+      [].forEach.call(agb.querySelectorAll('[data-vr]'),function(el){el.onclick=function(){openVRFicha(el.getAttribute('data-vr'));};});
+    }
+  }
+
+  /* ----- estado de la gestion ----- */
+  var te=document.getElementById('vrEstados');
+  if(te){
+    te.innerHTML=ESTADOS.map(function(e){
+      var n=all.filter(function(o){return (o.estado||'Sin contactar')===e;}).length;
+      return '<button type="button" class="vr-tile'+(VRESTADO===e?' on':'')+'" data-e="'+_esc(e)+'"><div class="n" style="color:'+_estCol(e)+'">'+n+'</div><div class="l">'+_esc(e)+'</div></button>';
+    }).join('');
+    [].forEach.call(te.querySelectorAll('.vr-tile'),function(el){el.onclick=function(){var e=el.getAttribute('data-e');VRESTADO=(VRESTADO===e?'':e);renderVR();};});
+  }
+
+  /* ----- filtros de perfil + lista ----- */
+  function _estOk(o){ return !VRESTADO || (o.estado||'Sin contactar')===VRESTADO; }
   var chips=document.getElementById('vrChips');
-  if(chips)chips.innerHTML=VRFILTROS.map(function(f){var on=VRFILT===f[0];var n=all.filter(function(o){return _vrMatch(o,f[0])&&_qok(o);}).length;return '<span class="vr-chip" data-f="'+f[0]+'" style="cursor:pointer;background:'+(on?'#3f7cf6':'#13203a')+';border:1px solid '+(on?'#3f7cf6':'#2c416e')+';color:'+(on?'#fff':'#bcd0ff')+';border-radius:999px;padding:6px 11px;font-size:12.5px">'+f[1]+' '+n+'</span>';}).join('');
-  if(chips)[].forEach.call(chips.querySelectorAll('.vr-chip'),function(el){el.onclick=function(){VRFILT=el.getAttribute('data-f');renderVR();};});
-  var list=all.filter(function(o){return _vrMatch(o,VRFILT)&&_qok(o);});
+  if(chips){
+    chips.innerHTML=VRFILTROS.map(function(f){var on=VRFILT===f[0];var n=all.filter(function(o){return _vrMatch(o,f[0])&&_qok(o)&&_estOk(o);}).length;return '<span class="vr-chip" data-f="'+f[0]+'" style="cursor:pointer;background:'+(on?'#3f7cf6':'#13203a')+';border:1px solid '+(on?'#3f7cf6':'#2c416e')+';color:'+(on?'#fff':'#bcd0ff')+';border-radius:999px;padding:6px 11px;font-size:12.5px">'+f[1]+' '+n+'</span>';}).join('');
+    [].forEach.call(chips.querySelectorAll('.vr-chip'),function(el){el.onclick=function(){VRFILT=el.getAttribute('data-f');renderVR();};});
+  }
+  var list=all.filter(function(o){return _vrMatch(o,VRFILT)&&_qok(o)&&_estOk(o);});
   var pr={Alta:0,Media:1,Baja:2};
   list.sort(function(a,b){ if(a.fijado!==b.fijado)return a.fijado?-1:1; var d=(pr[a.prioridad]||9)-(pr[b.prioridad]||9); if(d)return d; return (b.autoCuota+b.retiroPremio+(b.mp?b.mp.cuota:0))-(a.autoCuota+a.retiroPremio+(a.mp?a.mp.cuota:0)); });
-  var sub=document.getElementById('vrSub'); if(sub)sub.textContent='· '+list.length+(VRFILT==='todos'?(' cliente'+(list.length!==1?'s':'')):' candidatos');
-  if(!list.length){body.innerHTML='<div class="muted" style="padding:10px">No hay candidatos para este filtro.</div>';return;}
+  var sub=document.getElementById('vrSub');
+  if(sub)sub.textContent='\u00b7 '+list.length+' '+(list.length===1?'cliente':'clientes')+(VRESTADO?(' en \u00ab'+VRESTADO+'\u00bb'):'');
+  if(!list.length){body.innerHTML='<div class="muted" style="padding:10px">No hay candidatos para este filtro.'+(VRESTADO?(' Toc\u00e1 de nuevo \u00ab'+_esc(VRESTADO)+'\u00bb arriba para sacar ese filtro.'):'')+'</div>';return;}
   var rows=list.map(function(o){
     var perfil=vrPerfil(o);
     var tags=[]; if(o.mp)tags.push('<span class="tag">Mala praxis '+_fmt(o.mp.cuota)+'/m</span>'); if(o.autoCuota>0)tags.push('<span class="tag">Auto '+_fmt(o.autoCuota)+'/m</span>'); if(o.retiro)tags.push('<span class="tag">Retiro '+_fmt(o.retiroPremio)+'/m</span>'); if(o._prospecto)tags.push('<span class="tag">Prospecto</span>');
     if(!tags.length&&!o._prospecto&&o.polizas&&o.polizas.length)tags.push('<span class="tag" style="opacity:.75">'+o.polizas.length+' p\u00f3liza'+(o.polizas.length!==1?'s':'')+' en cartera</span>');
-    return '<tr data-vr="'+_esc(o.id)+'" style="cursor:pointer"><td>'+(o.fijado?'📌 ':'')+'<b>'+_esc(o.cli||'(sin nombre)')+'</b>'+(o.doc?' <span class="muted" style="font-size:11px">'+_esc(o.doc)+'</span>':'')+'<div style="margin-top:3px">'+tags.join(' ')+'</div></td><td>'+_esc(perfil)+'</td><td>'+_prioBadge(o.prioridad)+'</td><td><span style="color:'+_estCol(o.estado)+'">'+_esc(o.estado)+'</span></td><td>'+(o.proximo?('⏰ '+_iso2dmy(o.proximo)):'<span class="muted">—</span>')+'</td></tr>';
+    return '<tr data-vr="'+_esc(o.id)+'" style="cursor:pointer"><td>'+(o.fijado?'\ud83d\udccc ':'')+'<b>'+_esc(o.cli||'(sin nombre)')+'</b>'+(o.doc?' <span class="muted" style="font-size:11px">'+_esc(o.doc)+'</span>':'')+'<div style="margin-top:3px">'+tags.join(' ')+'</div></td><td>'+_esc(perfil)+'</td><td>'+_prioBadge(o.prioridad)+'</td><td><span style="color:'+_estCol(o.estado)+'">'+_esc(o.estado)+'</span></td><td>'+(o.responsable?_esc(o.responsable):'<span class="muted">\u2014</span>')+'</td><td>'+(o.proximo?('\u23f0 '+_iso2dmy(o.proximo)):'<span class="muted">\u2014</span>')+'</td></tr>';
   }).join('');
-  body.innerHTML='<div class="scroll"><table><thead><tr><th>Cliente</th><th>Perfil</th><th>Prioridad</th><th>Estado</th><th>Próx. contacto</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  body.innerHTML='<div class="scroll"><table><thead><tr><th>Cliente</th><th>Perfil</th><th>Prioridad</th><th>Estado</th><th>Responsable</th><th>Pr\u00f3x. contacto</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   [].forEach.call(body.querySelectorAll('tr[data-vr]'),function(tr){tr.onclick=function(){openVRFicha(tr.getAttribute('data-vr'));};});
 };
 function _fmtHora(v){ v=String(v||''); var m=/Date\(\d+,\d+,\d+,(\d+),(\d+)/.exec(v); if(m)return (m[1].length<2?'0':'')+m[1]+':'+(m[2].length<2?'0':'')+m[2]; m=/^(\d{1,2}):(\d{2})/.exec(v); if(m)return (m[1].length<2?'0':'')+m[1]+':'+m[2]; return ''; }
