@@ -1,97 +1,83 @@
-# Login con Google — estado
+# Login con Google — terminado
 
-**Las partes 1 y 2 ya están hechas y el login está andando en vivo.**
-Lo único que falta es que Martín entre desde su celular, y recién después
-cerrar la planilla.
-
-**Regla de oro: no cierres la planilla hasta que Martín confirme que entra.**
+**Está todo hecho.** El panel pide cuenta de Google, los datos viajan por el
+Apps Script y la planilla ya no es pública. Este archivo queda como registro
+de cómo está armado y cómo volver atrás.
 
 ---
 
-## Lo que ya quedó hecho (1 dic 2026)
+## Cómo quedó (1 dic 2026)
+
+### Quién puede entrar
+Javier, Martín y Mary, cada uno con su cuenta de Google. Nadie más, ni
+sabiendo el link. La sesión dura 12 horas.
 
 ### Google Cloud
 - Proyecto **Cartera Grupo Lafuente** (`cartera-grupo-lafuente`).
 - Pantalla de consentimiento en modo **Prueba**, usuarios externos.
-- Usuarios de prueba cargados: `javierlafuente88@gmail.com`,
-  `martinfr03@gmail.com`, `marypeverelli88@gmail.com`.
-  *Mientras esté "En prueba", sólo entran esos tres.*
+- Usuarios de prueba: `javierlafuente88@gmail.com`, `martinfr03@gmail.com`,
+  `marypeverelli88@gmail.com`.
 - Client ID de aplicación web **Dashboard cartera**, con orígenes
   `https://javierlafuente88-dotcom.github.io` y `http://127.0.0.1:8777`.
 
 ### Apps Script (el proyecto pegado a la planilla CARTERA)
-- Archivo nuevo `Acceso.gs` con el Client ID ya cargado.
-- En `DashboardBackend.gs`, `doGet` pasó a llamarse `doGetOriginal_`.
-  Nada más cambió de tu código.
-- `glProbar()` corrido: CARTERA COMPLETA 456 filas, SINIESTROS 18, ART 212,
-  retiro 50, RENOVACIONES 1, VR_FICHAS 7, VR_CONTACTOS 4, VR_VENTAS 1,
-  VR_PROSPECTOS 3. *Comparativas da 0 porque la hoja está vacía de verdad,
-  no por un error de nombre.*
-- Publicada la **versión 17** sobre la implementación de siempre, así que el
-  `BACKEND_URL` del index.html no cambió.
+- Archivo `Acceso.gs`: verifica el token de Google contra la lista `GL_ALLOWED`
+  y entrega una sesión. También sirve las 13 hojas que el panel necesita.
+- En `DashboardBackend.gs`, `doGet` se llama ahora `doGetOriginal_`.
+  Nada más cambió del código de siempre.
+- Implementación de siempre, **versión 17**. El `BACKEND_URL` del index.html
+  no cambió.
 
 ### El dashboard
-- `main` ya tiene el login (commit `7a1e47c`) y GitHub Pages lo publicó.
-- Probado de punta a punta: entra con Google, el backend verifica el token
-  contra la lista y devuelve una sesión de 12 horas, y el panel carga las
-  455 pólizas.
-- El backend ya no atiende a nadie sin sesión: sin token contesta
-  `sin_sesion`, también para guardar.
+- `USE_BACKEND_DATA = true`: los datos ya no salen del CSV público,
+  van por el Apps Script con la sesión del usuario.
+- Comprobado: el panel no hace ni un pedido a `docs.google.com`.
 
----
+### La planilla CARTERA
+- **Acceso general: Restringido.**
+- Con acceso: Martín (propietario), Javier (editor), Mary (editora).
+- No está publicada en Internet (Archivo → Compartir → Publicar en la Web).
+- Comprobado desde afuera: el export CSV da 401 y el gviz devuelve la
+  pantalla de login en vez de datos.
 
-## Lo que falta
-
-### 1. Que entre Martín (y Mary)
-
-Pasale el link de siempre:
-<https://javierlafuente88-dotcom.github.io/cartera/>
-
-Tiene que apretar **Continuar con Google** y elegir `martinfr03@gmail.com`.
-Si ya estaba instalado en el celular, que lo cierre y lo vuelva a abrir.
-
-Si algo sale mal, la pantalla dice qué:
-
-| Mensaje | Qué pasó |
-|---|---|
-| Esa cuenta no tiene acceso al panel | entró con otro mail, o falta en la lista |
-| Falta publicar la versión nueva del Apps Script | se volvió atrás la implementación |
-| No se pudo verificar (otro_client_id) | el Client ID del index y el del .gs no coinciden |
-
-### 2. Cerrar la planilla (recién cuando Martín confirme)
-
-1. En `index.html` poné:
-   ```js
-   var USE_BACKEND_DATA = true;
-   ```
-   Subilo y confirmá que el dashboard sigue mostrando las pólizas.
-   Ahora los datos ya no vienen del CSV público: van por el Apps Script.
-
-2. **Ahora sí**, en la planilla CARTERA: **Compartir → Acceso general →
-   Restringido**. Sumá a Martín y a Mary como editores por su mail.
-
-3. Recargá el dashboard. Si sigue mostrando todo, terminaste:
-   la cartera ya no es pública.
+**Ojo con esto:** la planilla es de **Martín**, no tuya. Vos sos editor.
+Si Martín alguna vez te saca el acceso, el backend deja de poder leerla y el
+panel se queda sin datos para los tres, porque el Apps Script corre con tu
+cuenta.
 
 ---
 
 ## Volver atrás
 
-Si algo se rompe en pleno día de trabajo:
+Si algo se rompe en pleno día de trabajo, son dos cosas, y cada una se puede
+hacer sola:
+
+**1. Que los datos vuelvan a salir del CSV público** (la planilla sigue cerrada):
+en `index.html`, `var USE_BACKEND_DATA=true;` → `false`. Subilo. Esto sólo
+sirve si además reabrís la planilla.
+
+**2. Sacar el login entero y volver a como estaba antes:**
 
 ```powershell
-cd C:\Users\javie\dashboard-cartera; git checkout main; git revert --no-edit 7a1e47c; git push origin main
+cd C:\Users\javie\dashboard-cartera; git revert --no-edit 2fd861e 7a1e47c; git push origin main
 ```
 
-Y en la planilla, volver a **Cualquier persona con el enlace → Lector**.
-En dos minutos está como antes.
+Y en la planilla: **Compartir → Acceso general → Cualquier persona con el
+enlace → Lector**.
 
 ---
 
 ## Para sumar a alguien más adelante
 
+Son tres lugares, y hacen falta los tres:
+
 1. Su mail en `GL_ALLOWED` dentro de `Acceso.gs` → guardar → **Implementar →
    Administrar implementaciones → ✏️ → Versión: Nueva → Implementar**.
-2. Su mail en **Usuarios de prueba** de la pantalla de consentimiento
-   (<https://console.cloud.google.com/auth/audience?project=cartera-grupo-lafuente>).
-3. Compartirle la planilla.
+2. Su mail en **Usuarios de prueba** de la pantalla de consentimiento:
+   <https://console.cloud.google.com/auth/audience?project=cartera-grupo-lafuente>
+3. Compartirle la planilla (esto se lo tenés que pedir a Martín si él prefiere
+   manejarlo, o lo hacés vos como editor).
+
+Si falta el 1, le dice "Esa cuenta no tiene acceso al panel".
+Si falta el 2, Google no lo deja ni elegir la cuenta.
+El 3 sólo hace falta si va a abrir la planilla a mano; para el panel no.
