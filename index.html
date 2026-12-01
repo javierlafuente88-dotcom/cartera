@@ -147,6 +147,23 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#212a3e}
 .vr-tile .l{font-size:11px;color:#8a93a8;margin-top:5px;line-height:1.3}
 @media(max-width:767px){.vr-tiles{grid-template-columns:repeat(3,1fr)}.vr-when{min-width:68px}}
 @media(max-width:480px){.vr-tiles{grid-template-columns:repeat(2,1fr)}.vr-est{display:none}}
+.vrbox{max-width:1160px;width:100%}
+/* ===== Escritorio: usar todo el ancho de la pantalla =====
+   Nada de esto corre en celular ni en tablet: arranca recien en 1200px,
+   asi que ahi abajo el dashboard queda exactamente como estaba. */
+@media(min-width:1200px){
+ .wrap{max-width:none;padding:20px 28px 60px}
+ .scroll{max-height:calc(100vh - 250px)}
+ .chartbox{height:320px}
+ .vr-ag{max-height:calc(100vh - 470px)}
+ .vrbox{max-width:1400px}
+ .vr-intro{max-width:980px}
+}
+@media(min-width:1800px){
+ .wrap{padding:22px 44px 60px}
+ .chartbox{height:370px}
+ .card .v{font-size:28px}
+}
 </style>
 </head>
 <body>
@@ -238,7 +255,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#212a3e}
   </div>
 
   <div id="t-vr" class="hidden"><div class="panel"><div class="hh"><h2>&#128153; Vida y Retiro <span class="muted" id="vrSub" style="font-weight:400"></span></h2><div style="display:flex;gap:8px;align-items:center"><button class="btn sec mini" onclick="if(window.vrAnalisis)vrAnalisis()">&#128202; An&aacute;lisis</button><button class="btn sec mini" onclick="if(window.vrAddProspecto)vrAddProspecto()">+ Prospecto</button></div></div><div id="vrIntro" class="vr-intro"></div><div id="vrKpis" class="cards vr-kpis"></div><div class="grid2 vr-g2"><div class="vr-sub"><div class="hh" style="margin-bottom:0"><h2>Pr&oacute;ximos contactos<span id="vrAgCnt" class="vr-cnt"></span></h2><div id="vrResp" class="vr-resp"></div></div><div class="vr-hint">Vencidos, de hoy y de los pr&oacute;ximos 14 d&iacute;as. Toc&aacute; un nombre para abrir su ficha.</div><div id="vrAgenda" class="vr-ag"></div></div><div class="vr-sub"><h2>Estado de la gesti&oacute;n</h2><div class="vr-hint">Toc&aacute; un estado para ver esos clientes en la lista de abajo.</div><div id="vrEstados" class="vr-tiles"></div></div></div><div id="vrChips" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px"></div><div id="vrBody"></div></div></div>
-  <div id="vrModal" style="display:none;position:fixed;inset:0;background:rgba(5,8,15,.72);z-index:60;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px"><div style="max-width:1160px;width:100%"><div id="vrFichaBody"></div></div></div>
+  <div id="vrModal" style="display:none;position:fixed;inset:0;background:rgba(5,8,15,.72);z-index:60;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px"><div class="vrbox"><div id="vrFichaBody"></div></div></div>
 
   <div id="t-ia" class="hidden"><div class="panel"><div class="hh"><h2>🤖 Asistente IA <span class="muted" id="iaSub" style="font-weight:400">· responde con tu cartera en vivo</span></h2></div><div id="iaMsgs" style="display:flex;flex-direction:column;gap:10px;min-height:120px;max-height:52vh;overflow:auto;padding:4px 2px"></div><div id="iaChips" style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px"></div><div style="display:flex;gap:8px"><input id="iaInp" placeholder="Preguntá o pedí algo… (ej: ¿qué vence esta semana?)" style="flex:1;background:#0f1726;border:1px solid #2a3346;color:inherit;border-radius:8px;padding:10px 12px;font:inherit"><button class="btn" id="iaSend" type="button">Enviar</button></div></div></div>
 
