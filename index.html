@@ -119,13 +119,13 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#212a3e}
 </head>
 <body>
 <div id="glgate" style="position:fixed;inset:0;background:linear-gradient(135deg,#1f3864,#3b5bdb);display:flex;align-items:center;justify-content:center;z-index:99999;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
-  <div style="background:#171d2b;padding:30px 26px;border-radius:18px;width:310px;max-width:88vw;box-shadow:0 14px 50px rgba(0,0,0,.5);text-align:center">
-    <div style="font-size:36px;line-height:1;margin-bottom:8px">🔒</div>
+  <div style="background:#171d2b;padding:30px 26px;border-radius:18px;width:330px;max-width:90vw;box-shadow:0 14px 50px rgba(0,0,0,.5);text-align:center">
+    <div style="font-size:36px;line-height:1;margin-bottom:8px">&#128274;</div>
     <div style="font-weight:750;color:#e6e9f2;font-size:18px">Cartera Grupo Lafuente</div>
-    <div style="color:#98a2b8;font-size:13px;margin:4px 0 18px">Ingresá la contraseña para ver el panel</div>
-    <input id="glpass" type="password" placeholder="Contraseña" autocomplete="current-password" style="width:100%;padding:11px 12px;border:1px solid #38415a;border-radius:10px;font-size:15px;box-sizing:border-box;background:#0e1320;color:#e6e9f2">
-    <div id="glerr" style="color:#c92a2a;font-size:12.5px;height:17px;margin:8px 0 2px"></div>
-    <button id="glbtn" style="width:100%;padding:12px;background:#1f3864;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:650;cursor:pointer">Entrar</button>
+    <div style="color:#98a2b8;font-size:13px;margin:4px 0 18px">Entr&aacute; con tu cuenta de Google</div>
+    <div id="glgsi" style="display:flex;justify-content:center;min-height:44px"></div>
+    <div id="glerr" style="color:#ff8787;font-size:12.5px;min-height:17px;margin:12px 0 2px"></div>
+    <div style="color:#6b7280;font-size:11.5px;margin-top:10px;line-height:1.5">Acceso solo para Javier, Mart&iacute;n y Mary.<br>Si te falta acceso, pedile a Javier que te agregue.</div>
   </div>
 </div>
 <div id="loadmsg" style="padding:16px;color:#6b7280;font-family:sans-serif">Cargando datos de tu planilla CARTERA…</div>
@@ -133,6 +133,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#212a3e}
   <h1>Dashboard de Cartera — Grupo Lafuente</h1>
   <div class="sub">Seguros · Salta · En vivo desde tu planilla CARTERA · Vencimientos y días recalculan solos con la fecha de hoy</div>
   <div id="bkstatus" style="font-size:12px;font-weight:600;color:#9aa3b8;margin:-8px 0 14px">Verificando conexión con el sheet…</div>
+  <div id="gluser" style="font-size:12px;margin:-10px 0 14px"></div>
 
   <div class="bar"><div class="filters">
     <div><label>Buscar (cliente, DNI/CUIT, nº póliza)</label><input id="q" placeholder="Escribí para filtrar..."></div>
@@ -306,11 +307,27 @@ let DATA={polizas:[],clientes:[],siniestros:[]};
 const BACKEND_URL='https://script.google.com/macros/s/AKfycbwYf1mzOHw8-8SJvbd9Htsf6pAxsTZ7WViWBKXqpNImIprRsMK0A2F5F5n7FbTKl2QCQQ/exec';
 let BK_OK=false;
 function setDot(){var e=document.getElementById('bkstatus');if(!e)return;e.innerHTML='<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+(BK_OK?'#37c66b':'#ff5a5a')+';margin-right:6px;vertical-align:middle"></span>'+(BK_OK?'Conectado al sheet (edición activa)':'Sin conexión con el sheet — no guardes cambios');e.style.color=BK_OK?'#5fd98a':'#ff8585';}
-function bk(params,timeoutMs){return new Promise(function(res){var done=false;var cb='__bk_'+Math.floor(Math.random()*1e9);var s=document.createElement('script');window[cb]=function(d){if(done)return;done=true;try{delete window[cb];}catch(e){}if(s.parentNode)s.parentNode.removeChild(s);BK_OK=!!(d&&d.ok);setDot();res(d);};var qs=Object.keys(params).map(function(k){return k+'='+encodeURIComponent(params[k]);}).join('&');s.src=BACKEND_URL+'?'+qs+'&callback='+cb;s.onerror=function(){if(done)return;done=true;BK_OK=false;setDot();res({ok:false,error:'sin_conexion'});};document.head.appendChild(s);setTimeout(function(){if(done)return;done=true;BK_OK=false;setDot();res({ok:false,error:'timeout'});},timeoutMs||13000);});}
+var BK_TOKEN="",BK_USER=null;
+function bk(params,timeoutMs){if(window.BK_TOKEN&&params&&!params.tk&&params.action!=="auth"){params=Object.assign({},params,{tk:window.BK_TOKEN});}return new Promise(function(res){var done=false;var cb='__bk_'+Math.floor(Math.random()*1e9);var s=document.createElement('script');window[cb]=function(d){if(done)return;done=true;try{delete window[cb];}catch(e){}if(s.parentNode)s.parentNode.removeChild(s);BK_OK=!!(d&&d.ok);setDot();res(d);};var qs=Object.keys(params).map(function(k){return k+'='+encodeURIComponent(params[k]);}).join('&');s.src=BACKEND_URL+'?'+qs+'&callback='+cb;s.onerror=function(){if(done)return;done=true;BK_OK=false;setDot();res({ok:false,error:'sin_conexion'});};document.head.appendChild(s);setTimeout(function(){if(done)return;done=true;BK_OK=false;setDot();res({ok:false,error:'timeout'});},timeoutMs||13000);});}
 function nk(s){return String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9]/g,'');}
+/* Con USE_BACKEND_DATA en true los datos NO se leen mas de la planilla publica:
+   van por el Apps Script, que exige token. Ponelo en true cuando publiques el backend nuevo. */
+var USE_BACKEND_DATA=false;
+var GID2TAB={1516937969:"CARTERA COMPLETA",701885564:"Comparativas"};
+var _DS={at:0,tabs:null,pend:null};
+function dsAll(fresh){
+  if(!fresh&&_DS.tabs&&(Date.now()-_DS.at)<10000) return Promise.resolve(_DS.tabs);
+  if(!fresh&&_DS.pend) return _DS.pend;
+  var pr=bk({action:"all"},30000).then(function(r){
+    if(!(r&&r.ok&&r.tabs)) throw new Error((r&&r.error)||"sin_datos");
+    _DS.tabs=r.tabs;_DS.at=Date.now();_DS.pend=null;return r.tabs;
+  },function(e){_DS.pend=null;throw e;});
+  _DS.pend=pr;return pr;
+}
 function gvizUrl(tab){return 'https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&headers=1&sheet='+encodeURIComponent(tab);}
 function parseCSV(text){var rows=[],row=[],cur='',q=false,ch;for(var i=0;i<text.length;i++){ch=text[i];if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}else{if(ch==='"')q=true;else if(ch===','){row.push(cur);cur='';}else if(ch==='\n'){row.push(cur);rows.push(row);row=[];cur='';}else if(ch==='\r'){}else cur+=ch;}}if(cur!==''||row.length){row.push(cur);rows.push(row);}return rows;}
-async function gvizCsv(gid){
+async function gvizCsv(gid,fresh){
+  if(USE_BACKEND_DATA){ var _t=await dsAll(fresh); return _t[GID2TAB[gid]]||[]; }
   const ctl=new AbortController(); const _to=setTimeout(()=>ctl.abort(),20000);
   let r; try{ r=await fetch('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/export?format=csv&gid='+gid+'&_='+Date.now(),{signal:ctl.signal,cache:'no-store'}); } finally { clearTimeout(_to); }
   const txt=await r.text();
@@ -322,7 +339,8 @@ async function gvizCsv(gid){
   if(nonEmpty<3){ let hi=body.findIndex(rw=>rw.filter(v=>String(v).trim()!=='').length>=3); if(hi<0)hi=0; labels=body[hi].map(v=>nk(v)); body=body.slice(hi+1); }
   return body.map(rw=>{const o={};rw.forEach((v,i)=>{o[labels[i]]=(v===''?null:v);});return o;});
 }
-async function gviz(tab){
+async function gviz(tab,fresh){
+  if(USE_BACKEND_DATA){ var _t=await dsAll(fresh); return _t[tab]||[]; }
   const ctl=new AbortController(); const _to=setTimeout(()=>ctl.abort(),20000);
   let r; try{ r=await fetch(gvizUrl(tab),{signal:ctl.signal}); } finally { clearTimeout(_to); }
   const t=await r.text();
@@ -352,6 +370,7 @@ var RAMO={'AUTOMOTOR':'automotor','AUTOMOTOR FLOTA':'automotor','MOTO':'automoto
 function mapRamo(r){var k=String(r||'').trim().toUpperCase();return RAMO[k]||'otros';}
 async function loadData(){
   try{
+    if(USE_BACKEND_DATA) await dsAll(true);
     const [bs,si,art,ret]=await Promise.all([gvizCsv(1516937969),gviz('SINIESTROS'),gviz('ART').catch(()=>[]),gviz('retiro').catch(()=>[])]);
     const cmap={};
     const P=[];
@@ -802,7 +821,7 @@ async function _anularPoliza(keyId,keyNro){
   if(!BK_OK){await bk({action:'ping'});}
   var _tid=key, _tcol=(useId?'id':'Poliza');
   try{
-    const _fresh=await gvizCsv(1516937969);
+    const _fresh=await gvizCsv(1516937969,true);
     const _dig=x=>String(x==null?'':x).replace(/\D/g,'');
     const _up=x=>String(x==null?'':x).trim().toUpperCase();
     const _nonAnul=r0=>!/ANUL|BAJA/.test(_up(r0['ESTADO']||''));
@@ -817,7 +836,7 @@ async function _anularPoliza(keyId,keyNro){
   if(!r||r.error==='timeout'||r.error==='sin_conexion'){
     if(msg)msg.innerHTML='Tarda m\u00e1s de lo normal, verificando en la planilla\u2026';
     try{ await new Promise(_rs=>setTimeout(_rs,3500));
-      const _chk=await gvizCsv(1516937969);
+      const _chk=await gvizCsv(1516937969,true);
       const _dg2=x=>String(x==null?'':x).replace(/\D/g,''); const _u2=x=>String(x==null?'':x).trim().toUpperCase();
       const _oNro=_u2(keyNro);
       const still=_chk.some(function(r0){ if(_tcol==='id'&&_tid) return String(r0['ID']==null?'':r0['ID'])===String(_tid); return _oNro&&_u2(r0['POLIZA'])===_oNro&&!/ANUL|BAJA/.test(_u2(r0['ESTADO']||'')); });
@@ -863,7 +882,7 @@ document.getElementById('polSave').addEventListener('click',async ()=>{
     let _tid=(polOrigId||polOrigNro), _tcol=(polOrigId?'id':'Poliza');
     try{
       msg.innerHTML='Ubicando la fila en la planilla…';
-      const _fresh=await gvizCsv(1516937969);
+      const _fresh=await gvizCsv(1516937969,true);
       const _dig=x=>String(x==null?'':x).replace(/\D/g,'');
       const _up=x=>String(x==null?'':x).trim().toUpperCase();
       const _nonAnul=r0=>!/ANUL|BAJA/.test(_up(r0['ESTADO']||''));
@@ -1345,17 +1364,82 @@ render();
 setDot(); bk({action:'ping'});
 
 }
-const GL_HASH="50061b5a397d0b9e87253f8f0845e5faeff0bf6efea2682ceca6e3f22c6e0016";
-async function glSha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
-function glEnter(){const g=document.getElementById("glgate");if(g)g.remove();try{localStorage.setItem("gl_auth","1");}catch(e){}loadData();}
-async function glTry(){const v=document.getElementById("glpass").value;if(await glSha(v)===GL_HASH){glEnter();}else{document.getElementById("glerr").textContent="Contraseña incorrecta";document.getElementById("glpass").value="";document.getElementById("glpass").focus();}}
+/* ===== Acceso con cuenta de Google =====
+   Reemplaza la clave compartida. Quien decide si pasás o no es el Apps Script:
+   acá abajo sólo se dibuja el botón y se guarda el token que devuelve el backend.
+   La lista de abajo es para mostrar el nombre lindo; la de verdad está en el backend. */
+const GOOGLE_CLIENT_ID = "890022598618-462tsa31jf2jb9uonu25kjlhlucgq8il.apps.googleusercontent.com";   /* <-- pegar acá el Client ID de Google Cloud (termina en .apps.googleusercontent.com) */
+const TEAM = [
+  {mail:'javierlafuente88@gmail.com', nombre:'Javier', cod:'JL'},
+  {mail:'martinfr03@gmail.com',       nombre:'Martin', cod:'MF'},
+  {mail:'marypeverelli88@gmail.com',  nombre:'Mary',   cod:''}
+];
+
+function glEsc_(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+function _jwtPayload(t){
+  try{
+    var p=String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    var s=atob(p).split('').map(function(c){return '%'+('00'+c.charCodeAt(0).toString(16)).slice(-2);}).join('');
+    return JSON.parse(decodeURIComponent(s));
+  }catch(e){return null;}
+}
+function glSes(){ try{var s=JSON.parse(localStorage.getItem('gl_ses')||'null'); if(s&&s.tk&&s.exp&&Date.now()<s.exp) return s;}catch(e){} return null; }
+function glSalir(){ try{localStorage.removeItem('gl_ses');localStorage.removeItem('gl_auth');}catch(e){} location.reload(); }
+window.glSalir=glSalir;
+
+function glEnter(ses){
+  BK_TOKEN=ses.tk;
+  BK_USER={mail:ses.mail,nombre:ses.nombre||ses.mail,cod:ses.cod||''};
+  var g=document.getElementById('glgate'); if(g)g.remove();
+  var u=document.getElementById('gluser');
+  if(u) u.innerHTML='<span style="color:#98a2b8">Conectado como <b style="color:#e6e9f2">'+glEsc_(BK_USER.nombre)+'</b>'+(BK_USER.cod?' <span style="opacity:.7">('+glEsc_(BK_USER.cod)+')</span>':'')+'</span> &middot; <a href="#" onclick="glSalir();return false" style="color:#7f9cff;text-decoration:none">Salir</a>';
+  loadData();
+}
+function glMsg(txt,color){ var e=document.getElementById('glerr'); if(e){e.style.color=color||'#ff8787'; e.innerHTML=txt;} }
+
+async function glCredential(resp){
+  glMsg('Verificando&hellip;','#98a2b8');
+  var pl=_jwtPayload(resp&&resp.credential)||{};
+  var r=await bk({action:'auth', idt:(resp&&resp.credential)||''}, 25000);
+  if(r&&r.ok&&r.tk){
+    var m=String(r.mail||pl.email||'').toLowerCase();
+    var t=TEAM.filter(function(x){return x.mail===m;})[0]||{nombre:(pl.given_name||m),cod:''};
+    var ses={tk:r.tk, mail:m, nombre:t.nombre, cod:t.cod||'', exp:Date.now()+((r.ttl||43200)*1000)};
+    try{localStorage.setItem('gl_ses',JSON.stringify(ses));}catch(e){}
+    glEnter(ses);
+    return;
+  }
+  var e=(r&&r.error)||'sin_conexion';
+  if(e==='no_autorizado')      glMsg('Esa cuenta no tiene acceso al panel.<br><span style="color:#6b7280">Pedile a Javier que agregue tu mail.</span>');
+  else if(e==='backend_viejo') glMsg('Falta publicar la versi&oacute;n nueva del Apps Script.');
+  else if(e==='timeout')       glMsg('El backend no contest&oacute; a tiempo. Prob&aacute; de nuevo.');
+  else                         glMsg('No se pudo verificar ('+glEsc_(e)+').');
+}
+window.glCredential=glCredential;
+
 (function(){
-  let ok=false; try{ok=localStorage.getItem("gl_auth")==="1";}catch(e){}
-  if(ok){glEnter();return;}
-  const b=document.getElementById("glbtn"),p=document.getElementById("glpass");
-  b.addEventListener("click",glTry);
-  p.addEventListener("keydown",e=>{if(e.key==="Enter")glTry();});
-  p.focus();
+  /* Las sesiones viejas de la clave compartida ya no sirven */
+  try{ localStorage.removeItem('gl_auth'); }catch(e){}
+
+  var ses=glSes();
+  if(ses){ glEnter(ses); return; }
+
+  if(!GOOGLE_CLIENT_ID){
+    glMsg('Falta cargar el <b>GOOGLE_CLIENT_ID</b> en el index.html.','#ffd43b');
+    return;
+  }
+  var s=document.createElement('script');
+  s.src='https://accounts.google.com/gsi/client';
+  s.async=true; s.defer=true;
+  s.onerror=function(){ glMsg('No se pudo cargar el login de Google. &iquest;Hay internet?'); };
+  s.onload=function(){
+    try{
+      google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID, callback:glCredential, auto_select:true, cancel_on_tap_outside:false});
+      google.accounts.id.renderButton(document.getElementById('glgsi'),{theme:'filled_blue',size:'large',shape:'pill',text:'continue_with',locale:'es',width:260});
+      google.accounts.id.prompt();
+    }catch(err){ glMsg('Error al iniciar el login de Google ('+glEsc_(err&&err.message)+').'); }
+  };
+  document.head.appendChild(s);
 })();
 </script>
 <script>
