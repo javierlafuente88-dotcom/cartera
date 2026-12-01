@@ -312,7 +312,7 @@ function bk(params,timeoutMs){if(window.BK_TOKEN&&params&&!params.tk&&params.act
 function nk(s){return String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9]/g,'');}
 /* Con USE_BACKEND_DATA en true los datos NO se leen mas de la planilla publica:
    van por el Apps Script, que exige token. Ponelo en true cuando publiques el backend nuevo. */
-var USE_BACKEND_DATA=false;
+var USE_BACKEND_DATA=true;
 var GID2TAB={1516937969:"CARTERA COMPLETA",701885564:"Comparativas"};
 var _DS={at:0,tabs:null,pend:null};
 function dsAll(fresh){
