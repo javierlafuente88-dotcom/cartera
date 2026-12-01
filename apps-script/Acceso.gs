@@ -18,7 +18,7 @@
 /* ---------- 1. Configuracion (lo unico que tocas) ---------- */
 
 /* El mismo Client ID que pusiste en el index.html */
-var GL_CLIENT_ID = '';
+var GL_CLIENT_ID = '890022598618-462tsa31jf2jb9uonu25kjlhlucgq8il.apps.googleusercontent.com';
 
 /* Quien puede entrar. Para sumar a alguien, agrega su mail aca y guarda. */
 var GL_ALLOWED = [
