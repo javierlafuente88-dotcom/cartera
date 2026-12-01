@@ -1,90 +1,64 @@
-# Pasar el dashboard a login con Google
+# Login con Google — estado
 
-Tres partes. La 1 y la 2 las hacés vos (son cuentas tuyas, no puedo entrar por vos).
-La 3 es el interruptor final.
+**Las partes 1 y 2 ya están hechas y el login está andando en vivo.**
+Lo único que falta es que Martín entre desde su celular, y recién después
+cerrar la planilla.
 
 **Regla de oro: no cierres la planilla hasta que Martín confirme que entra.**
 
 ---
 
-## Parte 1 — Crear el Client ID de Google (10 min)
+## Lo que ya quedó hecho (1 dic 2026)
 
-1. Entrá a <https://console.cloud.google.com/>
-2. Arriba a la izquierda, **Seleccionar proyecto → Proyecto nuevo**.
-   Nombre: `Cartera Grupo Lafuente`. Crear.
-3. Menú ☰ → **APIs y servicios → Pantalla de consentimiento de OAuth**
-   - Tipo de usuario: **Externo** → Crear
-   - Nombre de la app: `Cartera Grupo Lafuente`
-   - Correo de asistencia: tu mail
-   - Datos de contacto del desarrollador: tu mail
-   - Guardar y continuar hasta el final.
-   - En **Usuarios de prueba**, agregá los tres mails:
-     `javierlafuente88@gmail.com`, `martinfr03@gmail.com`, `marypeverelli88@gmail.com`
-   - *(Mientras la app esté "En prueba" sólo entran esos tres. Es justo lo que queremos.)*
-4. **Credenciales → Crear credenciales → ID de cliente de OAuth**
-   - Tipo: **Aplicación web**
-   - Nombre: `Dashboard cartera`
-   - **Orígenes autorizados de JavaScript** — agregá estos dos:
-     ```
-     https://javierlafuente88-dotcom.github.io
-     http://127.0.0.1:8777
-     ```
-     *(el segundo es sólo para probar en tu compu; se puede borrar después)*
-   - Crear. Copiá el **ID de cliente** (termina en `.apps.googleusercontent.com`).
+### Google Cloud
+- Proyecto **Cartera Grupo Lafuente** (`cartera-grupo-lafuente`).
+- Pantalla de consentimiento en modo **Prueba**, usuarios externos.
+- Usuarios de prueba cargados: `javierlafuente88@gmail.com`,
+  `martinfr03@gmail.com`, `marypeverelli88@gmail.com`.
+  *Mientras esté "En prueba", sólo entran esos tres.*
+- Client ID de aplicación web **Dashboard cartera**, con orígenes
+  `https://javierlafuente88-dotcom.github.io` y `http://127.0.0.1:8777`.
 
----
+### Apps Script (el proyecto pegado a la planilla CARTERA)
+- Archivo nuevo `Acceso.gs` con el Client ID ya cargado.
+- En `DashboardBackend.gs`, `doGet` pasó a llamarse `doGetOriginal_`.
+  Nada más cambió de tu código.
+- `glProbar()` corrido: CARTERA COMPLETA 456 filas, SINIESTROS 18, ART 212,
+  retiro 50, RENOVACIONES 1, VR_FICHAS 7, VR_CONTACTOS 4, VR_VENTAS 1,
+  VR_PROSPECTOS 3. *Comparativas da 0 porque la hoja está vacía de verdad,
+  no por un error de nombre.*
+- Publicada la **versión 17** sobre la implementación de siempre, así que el
+  `BACKEND_URL` del index.html no cambió.
 
-## Parte 2 — Actualizar el Apps Script (10 min)
-
-1. Abrí tu proyecto de Apps Script (el del `BACKEND_URL`).
-2. **Archivo → Nuevo → Secuencia de comandos**, llamalo `Acceso`.
-3. Pegá adentro todo el contenido de [`apps-script/Acceso.gs`](apps-script/Acceso.gs).
-4. Arriba de ese archivo, completá:
-   ```js
-   var GL_CLIENT_ID = 'lo-que-copiaste.apps.googleusercontent.com';
-   ```
-5. En tu archivo de siempre (`Código.gs`), buscá la línea:
-   ```js
-   function doGet(e) {
-   ```
-   y cambiala por:
-   ```js
-   function doGetOriginal_(e) {
-   ```
-   **Nada más.** El resto de tu código queda intacto.
-6. Guardá. Ejecutá la función **`glProbar`** y mirá el registro:
-   tiene que listar las hojas con la cantidad de filas de cada una.
-   Si alguna dice `0 filas`, el nombre de la hoja está mal escrito en `GL_TABS`.
-7. **Implementar → Administrar implementaciones → ✏️ (editar) → Versión: Nueva**
-   → Implementar.
-   *(Editá la implementación que ya existe. Si creás una nueva, cambia la URL
-   y hay que tocar el `BACKEND_URL` del index.html.)*
+### El dashboard
+- `main` ya tiene el login (commit `7a1e47c`) y GitHub Pages lo publicó.
+- Probado de punta a punta: entra con Google, el backend verifica el token
+  contra la lista y devuelve una sesión de 12 horas, y el panel carga las
+  455 pólizas.
+- El backend ya no atiende a nadie sin sesión: sin token contesta
+  `sin_sesion`, también para guardar.
 
 ---
 
-## Parte 3 — Encender y probar
+## Lo que falta
 
-### 3a. Login con Google
+### 1. Que entre Martín (y Mary)
 
-En `index.html`, buscá y completá:
+Pasale el link de siempre:
+<https://javierlafuente88-dotcom.github.io/cartera/>
 
-```js
-const GOOGLE_CLIENT_ID = "lo-que-copiaste.apps.googleusercontent.com";
-```
+Tiene que apretar **Continuar con Google** y elegir `martinfr03@gmail.com`.
+Si ya estaba instalado en el celular, que lo cierre y lo vuelva a abrir.
 
-Subilo. Entrá vos primero. Después **que entre Martín desde su celular.**
-Hasta que él no confirme, no sigas.
-
-Si algo sale mal, la pantalla te dice qué:
+Si algo sale mal, la pantalla dice qué:
 
 | Mensaje | Qué pasó |
 |---|---|
-| Falta cargar el GOOGLE_CLIENT_ID | te olvidaste el paso de arriba |
-| Esa cuenta no tiene acceso al panel | el mail no está en `GL_ALLOWED` |
-| Falta publicar la versión nueva del Apps Script | falta la Parte 2 |
+| Esa cuenta no tiene acceso al panel | entró con otro mail, o falta en la lista |
+| Falta publicar la versión nueva del Apps Script | se volvió atrás la implementación |
 | No se pudo verificar (otro_client_id) | el Client ID del index y el del .gs no coinciden |
 
-### 3b. Cerrar la planilla (recién cuando 3a funcione)
+### 2. Cerrar la planilla (recién cuando Martín confirme)
 
 1. En `index.html` poné:
    ```js
@@ -106,7 +80,7 @@ Si algo sale mal, la pantalla te dice qué:
 Si algo se rompe en pleno día de trabajo:
 
 ```powershell
-cd C:\Users\javie\dashboard-cartera; git checkout main; git push -f origin main
+cd C:\Users\javie\dashboard-cartera; git checkout main; git revert --no-edit 7a1e47c; git push origin main
 ```
 
 Y en la planilla, volver a **Cualquier persona con el enlace → Lector**.
@@ -116,6 +90,8 @@ En dos minutos está como antes.
 
 ## Para sumar a alguien más adelante
 
-1. Su mail en `GL_ALLOWED` dentro de `Acceso.gs` → guardar → **nueva versión** de la implementación.
-2. Su mail en **Usuarios de prueba** de la pantalla de consentimiento.
+1. Su mail en `GL_ALLOWED` dentro de `Acceso.gs` → guardar → **Implementar →
+   Administrar implementaciones → ✏️ → Versión: Nueva → Implementar**.
+2. Su mail en **Usuarios de prueba** de la pantalla de consentimiento
+   (<https://console.cloud.google.com/auth/audience?project=cartera-grupo-lafuente>).
 3. Compartirle la planilla.
