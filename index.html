@@ -2004,6 +2004,18 @@ function vrPerfil(o){
   return 'Cliente';
 }
 
+/* Quien cuenta como candidato a vida o retiro. El resto de la cartera
+   no desaparece: queda en el chip "Resto de la cartera". */
+function vrEsCandidato(o){
+  if(o._prospecto) return true;                         /* lo cargaste a mano */
+  if(o.fijado||o.proximo) return true;                  /* fijado o con contacto agendado */
+  if(o.estado&&o.estado!=='Sin contactar') return true; /* ya lo tocaste alguna vez */
+  if(o.mp) return true;                                 /* mala praxis: candidato natural a vida */
+  if(o.autoCuota>=UMBRAL_AUTO) return true;             /* auto por encima del umbral */
+  if(o.retiro&&!o.vendidoVida) return true;             /* tiene retiro y todavia no vida */
+  return false;
+}
+
 /* ---------- persistencia (hojas VR via bk) ---------- */
 function vrChildOf(sheet){return sheet==='VR_CONTACTOS'?'contactos':sheet==='VR_NOTAS'?'notas':sheet==='VR_VENTAS'?'ventas':sheet==='VR_ARCHIVOS'?'archivos':sheet==='VR_PROSPECTOS'?'prospectos':null;}
 async function vrAppend(sheet,row){ if(!BK_OK)await bk({action:'ping'}); return await bk({action:'append',sheet:sheet,row:JSON.stringify(row)}); }
@@ -2048,7 +2060,7 @@ async function vrDelChild(sheet,rowId,localKey){
 
 /* ---------- solapa Vida y Retiro ---------- */
 var VRFILT='todos';
-var VRFILTROS=[['todos','Todos'],['Ambos','Ambos'],['Mala praxis','Mala praxis'],['Auto','Auto'],['Retiro sin vida','Retiro sin vida'],['nego','En negociacion'],['Prospecto','Prospectos']];
+var VRFILTROS=[['todos','Todos'],['Ambos','Ambos'],['Mala praxis','Mala praxis'],['Auto','Auto'],['Retiro sin vida','Retiro sin vida'],['nego','En negociacion'],['Prospecto','Prospectos'],['resto','Resto de la cartera']];
 function _prioBadge(p){var col=p==='Alta'?'#ff8585':p==='Baja'?'#8a97ad':'#ffcf7a';return '<span class="badge" style="background:'+col+'22;color:'+col+';border:1px solid '+col+'55">'+p+'</span>';}
 function _estCol(e){return e==='Vendido'?'#37c66b':e==='No interesado'?'#8a97ad':e==='Interesado'||e==='Cotizado'?'#ffcf7a':e==='Contactado'?'#8fb4ff':'#b8c2d4';}
 var VRESTADO='';
@@ -2079,14 +2091,18 @@ function _vrCard(k,v,d,al){return '<div class="card'+(al?' alert':'')+'"><div cl
 
 window.renderVR=function(){
   var body=document.getElementById('vrBody'); if(!body)return;
-  var all=vrBuild();
+  var todo=vrBuild();
+  var all=todo.filter(vrEsCandidato);
   var _vq=((document.getElementById('q')||{}).value||'').toLowerCase();
   function _qok(o){ return !_vq || (((o.cli||'')+' '+(o.doc||'')).toLowerCase().indexOf(_vq)>=0); }
+  /* buscando, la lista mira toda la cartera y no solo los candidatos */
+  function _enLista(o,f){ return (f==='todos'&&_vq) ? true : _vrMatch(o,f); }
 
   /* ----- resumen de arriba ----- */
   var K=_vrKpis(all);
+  K.resto=todo.length-all.length;
   var intro=document.getElementById('vrIntro');
-  if(intro)intro.innerHTML='<b>'+K.tot+'</b> clientes para ofrecer vida o retiro: <b>'+K.alta+'</b> de prioridad alta y <b>'+K.ret+'</b> que ya tienen retiro y todav\u00eda no tienen vida.';
+  if(intro)intro.innerHTML='<b>'+K.tot+'</b> clientes para ofrecer vida o retiro: <b>'+K.alta+'</b> de prioridad alta y <b>'+K.ret+'</b> que ya tienen retiro y todav\u00eda no tienen vida.'+(K.resto?(' Los otros <b>'+K.resto+'</b> de la cartera quedan en \u00abResto de la cartera\u00bb.'):'');
   var kp=document.getElementById('vrKpis');
   if(kp){
     var det=[]; if(K.nv)det.push(K.nv+' de vida'); if(K.nr)det.push(K.nr+' de retiro'); if(K.prima)det.push(_fmt(K.prima)+'/mes');
@@ -2148,10 +2164,10 @@ window.renderVR=function(){
   function _estOk(o){ return !VRESTADO || (o.estado||'Sin contactar')===VRESTADO; }
   var chips=document.getElementById('vrChips');
   if(chips){
-    chips.innerHTML=VRFILTROS.map(function(f){var on=VRFILT===f[0];var n=all.filter(function(o){return _vrMatch(o,f[0])&&_qok(o)&&_estOk(o);}).length;return '<span class="vr-chip" data-f="'+f[0]+'" style="cursor:pointer;background:'+(on?'#3f7cf6':'#13203a')+';border:1px solid '+(on?'#3f7cf6':'#2c416e')+';color:'+(on?'#fff':'#bcd0ff')+';border-radius:999px;padding:6px 11px;font-size:12.5px">'+f[1]+' '+n+'</span>';}).join('');
+    chips.innerHTML=VRFILTROS.map(function(f){var on=VRFILT===f[0];var n=todo.filter(function(o){return _enLista(o,f[0])&&_qok(o)&&_estOk(o);}).length;return '<span class="vr-chip" data-f="'+f[0]+'" style="cursor:pointer;background:'+(on?'#3f7cf6':'#13203a')+';border:1px solid '+(on?'#3f7cf6':'#2c416e')+';color:'+(on?'#fff':'#bcd0ff')+';border-radius:999px;padding:6px 11px;font-size:12.5px">'+f[1]+' '+n+'</span>';}).join('');
     [].forEach.call(chips.querySelectorAll('.vr-chip'),function(el){el.onclick=function(){VRFILT=el.getAttribute('data-f');renderVR();};});
   }
-  var list=all.filter(function(o){return _vrMatch(o,VRFILT)&&_qok(o)&&_estOk(o);});
+  var list=todo.filter(function(o){return _enLista(o,VRFILT)&&_qok(o)&&_estOk(o);});
   var pr={Alta:0,Media:1,Baja:2};
   list.sort(function(a,b){ if(a.fijado!==b.fijado)return a.fijado?-1:1; var d=(pr[a.prioridad]||9)-(pr[b.prioridad]||9); if(d)return d; return (b.autoCuota+b.retiroPremio+(b.mp?b.mp.cuota:0))-(a.autoCuota+a.retiroPremio+(a.mp?a.mp.cuota:0)); });
   var sub=document.getElementById('vrSub');
@@ -2168,7 +2184,8 @@ window.renderVR=function(){
 };
 function _fmtHora(v){ v=String(v||''); var m=/Date\(\d+,\d+,\d+,(\d+),(\d+)/.exec(v); if(m)return (m[1].length<2?'0':'')+m[1]+':'+(m[2].length<2?'0':'')+m[2]; m=/^(\d{1,2}):(\d{2})/.exec(v); if(m)return (m[1].length<2?'0':'')+m[1]+':'+m[2]; return ''; }
 function _vrMatch(o,f){
-  if(f==='todos')return true;
+  if(f==='todos')return vrEsCandidato(o);
+  if(f==='resto')return !vrEsCandidato(o);
   if(f==='nego')return !!o.proximo;
   if(f==='Prospecto')return !!o._prospecto;
   return vrPerfil(o)===f;
