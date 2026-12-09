@@ -2537,8 +2537,14 @@ function _contactoFromQuery(q){ try{
   if(!mail){ var P=DATA.polizas||[]; for(var i=0;i<P.length;i++){ if(P[i].cli===best.nombre&&P[i].email){mail=P[i].email;break;} } }
   best.tel=tel; best.mail=mail; return best;
 }catch(e){return null;} }
-function _waSendLink(tel,nombre,link){ var ph=String(tel||'').replace(/\D/g,''); if(!ph)return ''; if(ph.indexOf('54')!==0)ph='549'+ph.replace(/^0/,''); var msg='Hola '+_titulo(nombre)+', ¿cómo andás? Te envío tu póliza 📄 La podés descargar acá: '+link+' — cualquier consulta quedo a disposición. Saludos, Grupo Lafuente.'; return 'https://wa.me/'+ph+'?text='+encodeURIComponent(msg); }
-function _mailSendLink(mail,nombre,link){ if(!mail)return ''; var body='Hola '+_titulo(nombre)+',\n\nTe envío tu póliza. La podés descargar en el siguiente enlace:\n'+link+'\n\nCualquier consulta quedo a disposición.\nSaludos,\nGrupo Lafuente'; return 'mailto:'+mail+'?subject='+encodeURIComponent('Tu póliza - Grupo Lafuente')+'&body='+encodeURIComponent(body); }
+/* ===== Instagram de Grupo Lafuente =====
+   Poner el usuario SIN la arroba, por ejemplo: var IG_USER='grupolafuente';
+   Si queda vacio, los mensajes salen como antes, sin la linea de Instagram. */
+var IG_USER='grupo.lafuente';
+function _igUrl(){ return IG_USER?('https://instagram.com/'+IG_USER):''; }
+function _igLinea(){ var u=_igUrl(); return u?('\n\nSeguinos en Instagram, ahí subimos novedades y consejos: '+u):''; }
+function _waSendLink(tel,nombre,link){ var ph=String(tel||'').replace(/\D/g,''); if(!ph)return ''; if(ph.indexOf('54')!==0)ph='549'+ph.replace(/^0/,''); var msg='Hola '+_titulo(nombre)+', ¿cómo andás? Te envío tu póliza 📄 La podés descargar acá: '+link+' — cualquier consulta quedo a disposición. Saludos, Grupo Lafuente.'+_igLinea(); return 'https://wa.me/'+ph+'?text='+encodeURIComponent(msg); }
+function _mailSendLink(mail,nombre,link){ if(!mail)return ''; var body='Hola '+_titulo(nombre)+',\n\nTe envío tu póliza. La podés descargar en el siguiente enlace:\n'+link+'\n\nCualquier consulta quedo a disposición.\nSaludos,\nGrupo Lafuente'+_igLinea(); return 'mailto:'+mail+'?subject='+encodeURIComponent('Tu póliza - Grupo Lafuente')+'&body='+encodeURIComponent(body); }
 function localQuery(q){
  try{
   var ql=' '+String(q||'').toLowerCase()+' ';
