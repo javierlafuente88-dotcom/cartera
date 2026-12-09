@@ -2543,6 +2543,27 @@ function _contactoFromQuery(q){ try{
 var IG_USER='grupo.lafuente';
 function _igUrl(){ return IG_USER?('https://instagram.com/'+IG_USER):''; }
 function _igLinea(){ var u=_igUrl(); return u?('\n\nSeguinos en Instagram, ahí subimos novedades y consejos: '+u):''; }
+/* Al apretar WhatsApp: le pide al backend que abra POR LINK esa poliza, para
+   que el cliente la pueda ver. No frena la apertura de WhatsApp; el pedido
+   viaja en paralelo y tarda un segundo, mucho antes de que llegues a enviar.
+   Si falla, avisa debajo del boton para que no mandes un link que no abre. */
+function _abrirParaElCliente(btn){
+  var fid=btn&&btn.getAttribute('data-fid'); if(!fid)return;
+  if(btn._abierto)return; btn._abierto=1;
+  var aviso=function(txt,col){
+    var d=btn.parentNode&&btn.parentNode.querySelector('.ia-wa-aviso');
+    if(!d){ d=document.createElement('div'); d.className='ia-wa-aviso'; d.style.cssText='font-size:11.5px;margin-top:4px'; if(btn.parentNode)btn.parentNode.appendChild(d); }
+    d.style.color=col; d.innerHTML=txt;
+  };
+  bk({action:'driveShare',fileId:fid},20000).then(function(r){
+    if(r&&r.ok){ aviso('\u2713 el cliente ya puede abrir este PDF','#5fd98a'); return; }
+    btn._abierto=0;
+    var e=(r&&r.error)||'sin_conexion';
+    if(/desconocida/i.test(e)) aviso('\u26a0 Falta publicar la versi\u00f3n nueva del Apps Script: el cliente no va a poder abrir el PDF.','#ffce6b');
+    else aviso('\u26a0 No pude darle acceso al cliente ('+_esc(e)+'). Abrilo a mano en Drive antes de enviar.','#ffce6b');
+  },function(){ btn._abierto=0; aviso('\u26a0 No pude darle acceso al cliente. Abrilo a mano en Drive antes de enviar.','#ffce6b'); });
+}
+
 function _waSendLink(tel,nombre,link){ var ph=String(tel||'').replace(/\D/g,''); if(!ph)return ''; if(ph.indexOf('54')!==0)ph='549'+ph.replace(/^0/,''); var msg='Hola '+_titulo(nombre)+', ¿cómo andás? Te envío tu póliza 📄 La podés descargar acá: '+link+' — cualquier consulta quedo a disposición. Saludos, Grupo Lafuente.'+_igLinea(); return 'https://wa.me/'+ph+'?text='+encodeURIComponent(msg); }
 function _mailSendLink(mail,nombre,link){ if(!mail)return ''; var body='Hola '+_titulo(nombre)+',\n\nTe envío tu póliza. La podés descargar en el siguiente enlace:\n'+link+'\n\nCualquier consulta quedo a disposición.\nSaludos,\nGrupo Lafuente'+_igLinea(); return 'mailto:'+mail+'?subject='+encodeURIComponent('Tu póliza - Grupo Lafuente')+'&body='+encodeURIComponent(body); }
 function localQuery(q){
@@ -2733,7 +2754,7 @@ window.iaSend=async function(text){
           var send='';
           if(_cto){
             var wl=_cto.tel?_waSendLink(_cto.tel,_cto.nombre,f.url):''; var ml=_cto.mail?_mailSendLink(_cto.mail,_cto.nombre,f.url):'';
-            if(wl)send+='<a href="'+_esc(wl)+'" target="_blank" rel="noopener" style="display:inline-block;background:#25d366;color:#04310f;text-decoration:none;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;margin:3px 3px 0 0">📱 WhatsApp</a>';
+            if(wl)send+='<a href="'+_esc(wl)+'" class="ia-wa" data-fid="'+_esc(String(f.id||''))+'" target="_blank" rel="noopener" style="display:inline-block;background:#25d366;color:#04310f;text-decoration:none;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;margin:3px 3px 0 0">📱 WhatsApp</a>';
             if(_cto.mail)send+='<button class="ia-sendmail" data-fid="'+_esc(String(f.id||''))+'" data-to="'+_esc(_cto.mail)+'" data-nombre="'+_esc(_titulo(_cto.nombre))+'" style="display:inline-block;background:#2f5fd0;color:#fff;border:0;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;cursor:pointer;margin:3px 3px 0 0">✉️ Enviar por email</button>';
             if(!wl&&!ml)send='<span class="muted" style="font-size:11px">(sin tel. ni mail cargado)</span>';
           }
@@ -2777,7 +2798,7 @@ window.iaSend=async function(text){
 var CHIPS=['¿Qué vence esta semana?','Resumime la cartera','Pasame la póliza de ','Redactá un WhatsApp de renovación'];
 window.iaInit=function(){
   if(window._iaReady)return; window._iaReady=true;
-  var _im=document.getElementById('iaMsgs'); if(_im&&!_im._lqWired){_im._lqWired=1;_im.addEventListener('click',function(e){var b=e.target.closest('.lq-presu'); if(b){e.preventDefault();window._nuevoPresupuesto(b.getAttribute('data-cli'),b.getAttribute('data-nro'));return;} var sb=e.target.closest('.ia-sendmail'); if(sb){e.preventDefault();_openMailEditor(sb.getAttribute('data-fid'),sb.getAttribute('data-to'),sb.getAttribute('data-nombre'),sb);}});}
+  var _im=document.getElementById('iaMsgs'); if(_im&&!_im._lqWired){_im._lqWired=1;_im.addEventListener('click',function(e){var b=e.target.closest('.lq-presu'); if(b){e.preventDefault();window._nuevoPresupuesto(b.getAttribute('data-cli'),b.getAttribute('data-nro'));return;} var sb=e.target.closest('.ia-sendmail'); if(sb){e.preventDefault();_openMailEditor(sb.getAttribute('data-fid'),sb.getAttribute('data-to'),sb.getAttribute('data-nombre'),sb);return;} var wb=e.target.closest('.ia-wa'); if(wb){_abrirParaElCliente(wb);}});}
   var ch=document.getElementById('iaChips');
   if(ch){ ch.innerHTML=CHIPS.map(function(c){return '<span class="chip-ia" style="background:#13203a;border:1px solid #2c416e;color:#bcd0ff;border-radius:999px;padding:6px 10px;font-size:12.5px;cursor:pointer">'+_esc(c)+'</span>';}).join('');
     [].forEach.call(ch.querySelectorAll('.chip-ia'),function(el){ el.onclick=function(){ var t=el.textContent; if(/\s$/.test(t)){ var ip=document.getElementById('iaInp'); if(ip){ip.value=t; ip.focus();} } else { iaSend(t); } }; }); }
