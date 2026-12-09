@@ -1,71 +1,43 @@
 # Que el cliente pueda abrir la póliza que le mandás por WhatsApp
 
-> **APLICADO el 9/12/2026.** Ya está puesto en el Apps Script y publicado.
-> Comprobado: el link del PDF abre desde afuera sin pedir cuenta (antes daba
-> error 401) y la carpeta "Polizas Dashboard" sigue privada.
-> Lo de abajo queda como registro de qué se cambió y dónde.
+> **TERMINADO el 9/12/2026.** Anda y está probado de punta a punta.
+> Lo de abajo queda como registro de cómo funciona y dónde está el código.
 
-## El problema
+## El problema que había
 
-El botón de WhatsApp le manda al cliente un link de Google Drive, pero el
-archivo está **privado**. Del otro lado, Google le muestra "Necesitás acceso"
-y no ve nada. Comprobado abriendo el link sin sesión: devuelve error 401.
+El botón de WhatsApp le mandaba al cliente un link de Google Drive, pero el
+archivo estaba **privado**. Del otro lado Google le mostraba "Necesitás
+acceso". Comprobado abriendo el link sin sesión: devolvía error 401.
 
-*(El botón de **Enviar por email** no tiene este problema: ese manda el PDF
+*(El botón de **Enviar por email** nunca tuvo este problema: ese manda el PDF
 adjunto, no un link.)*
 
-## El arreglo
+## Cómo funciona ahora
 
-Son dos líneas en el Apps Script, dentro de la función `driveFind`, en el
-archivo `DashboardBackend.gs`.
+La póliza se abre por link **en el momento en que apretás el botón de
+WhatsApp**, no cuando la buscás. Así, de una búsqueda que te devuelve tres
+archivos, se abre sólo el que mandás.
 
-### 1. Abrí el Apps Script
+- **En el panel** (`index.html`): el botón de WhatsApp lleva `class="ia-wa"` y
+  el id del archivo. Al apretarlo, `_abrirParaElCliente()` le pide al backend
+  `action:'driveShare'` con ese id. No frena la apertura de WhatsApp: el
+  pedido viaja en paralelo y tarda un segundo. Si falla, avisa en amarillo
+  debajo del botón, para que no mandes un link que no abre.
+- **En el backend** (`DashboardBackend.gs`): la acción `driveShare` recibe el
+  `fileId` y hace `setSharing(ANYONE_WITH_LINK, VIEW)` sobre ese archivo.
 
-Planilla CARTERA → **Extensiones → Apps Script** → archivo
-**`DashboardBackend.gs`**.
+## Lo que se comprobó (9/12/2026)
 
-### 2. Buscá esta línea (Ctrl+F: `files:top`)
+| Prueba | Resultado |
+|---|---|
+| Buscar una póliza (sin enviarla) | No abre nada. La del otro cliente que apareció en la búsqueda siguió en 401 |
+| Apretar enviar | `ok:true`, y el PDF pasó de 401 a **200** desde afuera, sin sesión |
+| La póliza de otro cliente | Sigue en **401** |
+| Carpeta "Polizas Dashboard" | Sigue **privada** |
 
-```js
-  return { ok:true, files:top, count:scored.length };
-```
+## Qué ve el cliente y qué no
 
-### 3. Pegá esto JUSTO ARRIBA de esa línea
-
-```js
-  /* Abre por link SOLO las polizas que el asistente devuelve, que son las que
-     estas por mandar. La carpeta y el resto de los archivos siguen privados. */
-  top.forEach(function(x){ try{ if(x.id) DriveApp.getFileById(x.id).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }catch(e){} });
-```
-
-Tiene que quedar así:
-
-```js
-  var top = scored.slice(0,15).map(function(x){ return { name:x.name, url:x.url, id:x.id }; });
-  /* Abre por link SOLO las polizas que el asistente devuelve, que son las que
-     estas por mandar. La carpeta y el resto de los archivos siguen privados. */
-  top.forEach(function(x){ try{ if(x.id) DriveApp.getFileById(x.id).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }catch(e){} });
-  return { ok:true, files:top, count:scored.length };
-```
-
-### 4. Guardá y publicá la versión nueva
-
-**Guardar** (Ctrl+S) → **Implementar → Administrar implementaciones → ✏️
-(editar) → Versión: Nueva → Implementar**.
-
-*(Editá la implementación que ya existe. Si creás una nueva cambia la URL y
-hay que tocar el `BACKEND_URL` del index.html.)*
-
-### 5. Probalo
-
-En el panel, Asistente → *"pasame la póliza de (alguien)"* → copiá el link del
-PDF y abrilo en una ventana de incógnito. Tiene que abrir sin pedir cuenta.
-
----
-
-## Qué queda expuesto y qué no
-
-| | Lo ve el cliente |
+| | Lo ve |
 |---|---|
 | La póliza que le mandaste | **Sí** |
 | La carpeta "Polizas Dashboard" | No |
@@ -76,7 +48,17 @@ El archivo queda **abierto por link**: cualquiera que tenga ese link puede
 verlo, aunque no sea el cliente. Para un PDF que mandás al WhatsApp del
 titular es lo normal, pero conviene saberlo.
 
-Se abren los archivos que el asistente te **muestra**, no sólo el que mandás.
-Si buscás una póliza y al final no la mandás, igual quedó abierta por link.
-Para cerrar una: en Drive, clic derecho sobre el archivo → **Compartir** →
-Acceso general → **Restringido**.
+Para cerrar el acceso de una póliza ya mandada: en Drive, clic derecho sobre
+el archivo → **Compartir** → Acceso general → **Restringido**.
+
+## Si algún día hay que tocarlo
+
+El código del backend está en el proyecto de Apps Script pegado a la planilla
+CARTERA (Extensiones → Apps Script), archivo `DashboardBackend.gs`:
+
+- la acción `driveShare`, arriba de todo, entre las otras acciones;
+- `driveFind` NO toca permisos: sólo busca y devuelve los archivos.
+
+Después de cualquier cambio: guardar y **Implementar → Administrar
+implementaciones → ✏️ → Versión: Nueva → Implementar**. Editar la que ya
+existe, no crear una nueva, porque cambia la URL.
