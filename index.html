@@ -2564,7 +2564,37 @@ function _abrirParaElCliente(btn){
   },function(){ btn._abierto=0; aviso('\u26a0 No pude darle acceso al cliente. Abrilo a mano en Drive antes de enviar.','#ffce6b'); });
 }
 
-function _waSendLink(tel,nombre,link){ var ph=String(tel||'').replace(/\D/g,''); if(!ph)return ''; if(ph.indexOf('54')!==0)ph='549'+ph.replace(/^0/,''); var msg='Hola '+_titulo(nombre)+', ¿cómo andás? Te envío tu póliza 📄 La podés descargar acá: '+link+' — cualquier consulta quedo a disposición. Saludos, Grupo Lafuente.'+_igLinea(); return 'https://wa.me/'+ph+'?text='+encodeURIComponent(msg); }
+function _waTel(tel){ var ph=String(tel||'').replace(/\D/g,''); if(!ph)return ''; if(ph.indexOf('54')!==0)ph='549'+ph.replace(/^0/,''); return ph; }
+function _waMsgDef(nombre,link){ return 'Hola '+_titulo(nombre)+', ¿cómo andás? Te envío tu póliza 📄 La podés descargar acá: '+link+' — cualquier consulta quedo a disposición. Saludos, Grupo Lafuente.'+_igLinea(); }
+function _waSendLink(tel,nombre,link){ var ph=_waTel(tel); if(!ph)return ''; return 'https://wa.me/'+ph+'?text='+encodeURIComponent(_waMsgDef(nombre,link)); }
+/* Editor del mensaje de WhatsApp: igual que el del mail, pero al final abre
+   WhatsApp con el texto ya escrito en vez de mandarlo desde el backend. */
+function _openWaEditor(fid,tel,nombre,link,btn){
+  try{
+    var ph=_waTel(tel);
+    if(!ph){ alert('Ese cliente no tiene teléfono cargado.'); return; }
+    if(btn._editorOpen)return; btn._editorOpen=1;
+    var msg=_waMsgDef(nombre,link);
+    var wrap=document.createElement('div');
+    wrap.style.cssText='margin-top:8px;padding:11px;background:#0e1830;border:1px solid #2c416e;border-radius:10px';
+    wrap.innerHTML=
+      '<div style="font-size:12px;color:#9fb0cc;margin-bottom:7px">📱 WhatsApp a <b>'+_esc(nombre)+'</b> <span class="muted">('+_esc(String(tel||''))+')</span> — editá lo que quieras y tocá Abrir WhatsApp:</div>'+
+      '<textarea class="we-body" rows="7" style="width:100%;box-sizing:border-box;background:#13203a;border:1px solid #2c416e;color:#e8eefc;border-radius:7px;padding:7px 9px;font-size:13px;resize:vertical">'+_esc(msg)+'</textarea>'+
+      '<div style="font-size:11px;color:#8a94a4;margin:4px 0 9px">🔗 El link de la póliza va dentro del mensaje. Reviselo antes de enviar.</div>'+
+      '<button class="we-send" style="background:#1f9d57;color:#fff;border:0;border-radius:8px;padding:7px 15px;font-size:13px;font-weight:700;cursor:pointer;margin-right:6px">Abrir WhatsApp</button>'+
+      '<button class="we-cancel" style="background:#2a3a5c;color:#cfe3ff;border:0;border-radius:8px;padding:7px 15px;font-size:13px;cursor:pointer">Cancelar</button>';
+    btn.parentNode.appendChild(wrap);
+    btn.style.display='none';
+    wrap.querySelector('.we-cancel').onclick=function(){ wrap.remove(); btn.style.display=''; btn._editorOpen=0; };
+    wrap.querySelector('.we-send').onclick=function(){
+      var txt=wrap.querySelector('.we-body').value;
+      window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(txt),'_blank','noopener');
+      wrap.innerHTML='<span style="color:#5fd98a;font-size:13px;font-weight:600">✓ WhatsApp abierto con el mensaje</span> <button class="we-again" style="margin-left:8px;background:#2a3a5c;color:#cfe3ff;border:0;border-radius:8px;padding:5px 11px;font-size:12px;cursor:pointer">Editar de nuevo</button>';
+      wrap.querySelector('.we-again').onclick=function(){ wrap.remove(); btn.style.display=''; btn._editorOpen=0; btn.click(); };
+    };
+  }catch(e){ try{btn._editorOpen=0;}catch(_e){} }
+}
+window._openWaEditor=_openWaEditor;
 function _mailSendLink(mail,nombre,link){ if(!mail)return ''; var body='Hola '+_titulo(nombre)+',\n\nTe envío tu póliza. La podés descargar en el siguiente enlace:\n'+link+'\n\nCualquier consulta quedo a disposición.\nSaludos,\nGrupo Lafuente'+_igLinea(); return 'mailto:'+mail+'?subject='+encodeURIComponent('Tu póliza - Grupo Lafuente')+'&body='+encodeURIComponent(body); }
 function localQuery(q){
  try{
@@ -2754,7 +2784,7 @@ window.iaSend=async function(text){
           var send='';
           if(_cto){
             var wl=_cto.tel?_waSendLink(_cto.tel,_cto.nombre,f.url):''; var ml=_cto.mail?_mailSendLink(_cto.mail,_cto.nombre,f.url):'';
-            if(wl)send+='<a href="'+_esc(wl)+'" class="ia-wa" data-fid="'+_esc(String(f.id||''))+'" target="_blank" rel="noopener" style="display:inline-block;background:#25d366;color:#04310f;text-decoration:none;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;margin:3px 3px 0 0">📱 WhatsApp</a>';
+            if(wl)send+='<button class="ia-wa" data-fid="'+_esc(String(f.id||''))+'" data-tel="'+_esc(String(_cto.tel||''))+'" data-nombre="'+_esc(_titulo(_cto.nombre))+'" data-link="'+_esc(String(f.url||''))+'" style="display:inline-block;background:#25d366;color:#04310f;border:0;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;cursor:pointer;margin:3px 3px 0 0">📱 WhatsApp</button>';
             if(_cto.mail)send+='<button class="ia-sendmail" data-fid="'+_esc(String(f.id||''))+'" data-to="'+_esc(_cto.mail)+'" data-nombre="'+_esc(_titulo(_cto.nombre))+'" style="display:inline-block;background:#2f5fd0;color:#fff;border:0;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;cursor:pointer;margin:3px 3px 0 0">✉️ Enviar por email</button>';
             if(!wl&&!ml)send='<span class="muted" style="font-size:11px">(sin tel. ni mail cargado)</span>';
           }
@@ -2798,7 +2828,7 @@ window.iaSend=async function(text){
 var CHIPS=['¿Qué vence esta semana?','Resumime la cartera','Pasame la póliza de ','Redactá un WhatsApp de renovación'];
 window.iaInit=function(){
   if(window._iaReady)return; window._iaReady=true;
-  var _im=document.getElementById('iaMsgs'); if(_im&&!_im._lqWired){_im._lqWired=1;_im.addEventListener('click',function(e){var b=e.target.closest('.lq-presu'); if(b){e.preventDefault();window._nuevoPresupuesto(b.getAttribute('data-cli'),b.getAttribute('data-nro'));return;} var sb=e.target.closest('.ia-sendmail'); if(sb){e.preventDefault();_openMailEditor(sb.getAttribute('data-fid'),sb.getAttribute('data-to'),sb.getAttribute('data-nombre'),sb);return;} var wb=e.target.closest('.ia-wa'); if(wb){_abrirParaElCliente(wb);}});}
+  var _im=document.getElementById('iaMsgs'); if(_im&&!_im._lqWired){_im._lqWired=1;_im.addEventListener('click',function(e){var b=e.target.closest('.lq-presu'); if(b){e.preventDefault();window._nuevoPresupuesto(b.getAttribute('data-cli'),b.getAttribute('data-nro'));return;} var sb=e.target.closest('.ia-sendmail'); if(sb){e.preventDefault();_openMailEditor(sb.getAttribute('data-fid'),sb.getAttribute('data-to'),sb.getAttribute('data-nombre'),sb);return;} var wb=e.target.closest('.ia-wa'); if(wb){e.preventDefault();_abrirParaElCliente(wb);_openWaEditor(wb.getAttribute('data-fid'),wb.getAttribute('data-tel'),wb.getAttribute('data-nombre'),wb.getAttribute('data-link'),wb);return;}});}
   var ch=document.getElementById('iaChips');
   if(ch){ ch.innerHTML=CHIPS.map(function(c){return '<span class="chip-ia" style="background:#13203a;border:1px solid #2c416e;color:#bcd0ff;border-radius:999px;padding:6px 10px;font-size:12.5px;cursor:pointer">'+_esc(c)+'</span>';}).join('');
     [].forEach.call(ch.querySelectorAll('.chip-ia'),function(el){ el.onclick=function(){ var t=el.textContent; if(/\s$/.test(t)){ var ip=document.getElementById('iaInp'); if(ip){ip.value=t; ip.focus();} } else { iaSend(t); } }; }); }
