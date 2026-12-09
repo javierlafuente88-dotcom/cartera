@@ -1,5 +1,10 @@
 # Que el cliente pueda abrir la póliza que le mandás por WhatsApp
 
+> **APLICADO el 9/12/2026.** Ya está puesto en el Apps Script y publicado.
+> Comprobado: el link del PDF abre desde afuera sin pedir cuenta (antes daba
+> error 401) y la carpeta "Polizas Dashboard" sigue privada.
+> Lo de abajo queda como registro de qué se cambió y dónde.
+
 ## El problema
 
 El botón de WhatsApp le manda al cliente un link de Google Drive, pero el
