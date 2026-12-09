@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tu póliza — Grupo Lafuente</title>
+<meta name="description" content="Tu póliza de Grupo Lafuente, lista para ver o descargar.">
+<!-- Vista previa del link (WhatsApp, Instagram, mail): logo y marca de Grupo Lafuente -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Grupo Lafuente">
+<meta property="og:title" content="Tu póliza — Grupo Lafuente">
+<meta property="og:description" content="Tocá para ver o descargar tu póliza. Asesores de Seguros · Salta.">
+<meta property="og:url" content="https://javierlafuente88-dotcom.github.io/cartera/poliza.html">
+<meta property="og:image" content="https://javierlafuente88-dotcom.github.io/cartera/poliza-card.png">
+<meta property="og:image:secure_url" content="https://javierlafuente88-dotcom.github.io/cartera/poliza-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Grupo Lafuente — Asesores de Seguros">
+<meta property="og:locale" content="es_AR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tu póliza — Grupo Lafuente">
+<meta name="twitter:description" content="Tocá para ver o descargar tu póliza. Asesores de Seguros · Salta.">
+<meta name="twitter:image" content="https://javierlafuente88-dotcom.github.io/cartera/poliza-card.png">
+<meta name="theme-color" content="#0c1526">
+<link rel="icon" href="./logo-lafuente.png">
+<style>
+ *{box-sizing:border-box}
+ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,#0c1526,#16243f);color:#e8eefc;
+      font-family:Georgia,'Times New Roman',serif;padding:24px}
+ .box{max-width:420px;width:100%;text-align:center;border:2px solid #BAA870;border-radius:18px;
+      padding:34px 26px;background:rgba(10,18,34,.55)}
+ .box img{width:132px;height:auto;display:block;margin:0 auto 18px}
+ h1{margin:0;font-size:27px;letter-spacing:5px;color:#BAA870;font-weight:700}
+ .sub{margin:7px 0 0;font-size:14px;letter-spacing:2px;color:#c9d6ea}
+ .msg{margin:24px 0 20px;font-size:16px;line-height:1.5;color:#dde6f5;font-family:system-ui,Segoe UI,Arial,sans-serif}
+ a.btn{display:inline-block;background:#BAA870;color:#0c1526;text-decoration:none;font-weight:700;
+       border-radius:11px;padding:13px 26px;font-size:16px;font-family:system-ui,Segoe UI,Arial,sans-serif}
+ .pie{margin-top:22px;font-size:12.5px;color:#8fa2c0;font-family:system-ui,Segoe UI,Arial,sans-serif;line-height:1.7}
+ .pie a{color:#BAA870;text-decoration:none}
+ .err{color:#ffb4b4}
+</style>
+</head>
+<body>
+<div class="box">
+  <img src="./logo-lafuente.png" alt="Grupo Lafuente">
+  <h1>GRUPO LAFUENTE</h1>
+  <p class="sub">Asesores de Seguros · Salta</p>
+  <p class="msg" id="msg">Abriendo tu póliza…</p>
+  <a class="btn" id="btn" href="#" rel="noopener" style="display:none">Ver mi póliza</a>
+  <p class="pie">
+    ¿Alguna consulta? Escribinos.<br>
+    <a href="https://instagram.com/grupo.lafuente" target="_blank" rel="noopener">Seguinos en Instagram @grupo.lafuente</a><br>
+    <a href="https://grupolafuente.net" target="_blank" rel="noopener">grupolafuente.net</a>
+  </p>
+</div>
+<script>
+(function(){
+  // El id del archivo viaja en ?id=. Solo se acepta un id de Drive (letras, numeros,
+  // guion y guion bajo): nunca una direccion entera, asi la pagina no puede usarse
+  // para mandar a nadie a otro lado.
+  var m = /[?&]id=([A-Za-z0-9_-]{15,80})(?:&|$)/.exec(location.search);
+  var msg = document.getElementById('msg'), btn = document.getElementById('btn');
+  if(!m){
+    msg.className = 'msg err';
+    msg.textContent = 'No encontramos la póliza en este link. Pedinos que te lo reenviemos, por favor.';
+    return;
+  }
+  var url = 'https://drive.google.com/file/d/' + m[1] + '/view';
+  btn.href = url; btn.style.display = 'inline-block';
+  msg.textContent = 'Tu póliza está lista.';
+  setTimeout(function(){ location.replace(url); }, 1400);
+})();
+</script>
+</body>
+</html>

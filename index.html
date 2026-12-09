@@ -2564,6 +2564,11 @@ function _abrirParaElCliente(btn){
   },function(){ btn._abierto=0; aviso('\u26a0 No pude darle acceso al cliente. Abrilo a mano en Drive antes de enviar.','#ffce6b'); });
 }
 
+/* El link que ve el cliente pasa por poliza.html, una pagina nuestra que muestra
+   el logo de Grupo Lafuente en la vista previa de WhatsApp y despues lo manda al
+   PDF en Drive. Si no tenemos el id del archivo, va el link de Drive pelado. */
+var LINK_BASE='https://javierlafuente88-dotcom.github.io/cartera/poliza.html';
+function _linkPoliza(fid,url){ var id=String(fid||''); return /^[A-Za-z0-9_-]{15,80}$/.test(id)?(LINK_BASE+'?id='+id):(url||''); }
 function _waTel(tel){ var ph=String(tel||'').replace(/\D/g,''); if(!ph)return ''; if(ph.indexOf('54')!==0)ph='549'+ph.replace(/^0/,''); return ph; }
 function _waMsgDef(nombre,link){ return 'Hola '+_titulo(nombre)+', ¿cómo andás? Te envío tu póliza 📄 La podés descargar acá: '+link+' — cualquier consulta quedo a disposición. Saludos, Grupo Lafuente.'+_igLinea(); }
 function _waSendLink(tel,nombre,link){ var ph=_waTel(tel); if(!ph)return ''; return 'https://wa.me/'+ph+'?text='+encodeURIComponent(_waMsgDef(nombre,link)); }
@@ -2574,7 +2579,7 @@ function _openWaEditor(fid,tel,nombre,link,btn){
     var ph=_waTel(tel);
     if(!ph){ alert('Ese cliente no tiene teléfono cargado.'); return; }
     if(btn._editorOpen)return; btn._editorOpen=1;
-    var msg=_waMsgDef(nombre,link);
+    var msg=_waMsgDef(nombre,_linkPoliza(fid,link));
     var wrap=document.createElement('div');
     wrap.style.cssText='margin-top:8px;padding:11px;background:#0e1830;border:1px solid #2c416e;border-radius:10px';
     wrap.innerHTML=
