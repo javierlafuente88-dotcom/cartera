@@ -2466,8 +2466,25 @@ function iaCtx(msg){
     var cs=segs.filter(function(s){ return (s.doc&&c.doc&&_dig(s.doc)===_dig(c.doc)) || _nnG(s.cli)===_nnG(c.ape); });
     cs.slice(0,5).forEach(function(s){ L.push('   seguimiento: '+(s.nota||'')+(s.prox?(' (para '+s.prox+')'):'')+' ['+s.estado+']'); });
   });
+  /* Lo ultimo que paso en el chat: sin esto el modelo contesta "no tengo a la
+     vista" cuando Javier dice "enviaselo por wsp" sin repetir el nombre. */
+  try{
+    if(window._ULTBUS&&_ULTBUS.files&&_ULTBUS.files.length&&(Date.now()-_ULTBUS.ts)<45*60000){
+      L.push('Recien Javier pidio archivos ("'+_ULTBUS.q+'") y el panel le mostro:');
+      _ULTBUS.files.slice(0,5).forEach(function(f){
+        var c=_ctoDeArchivo(f.name,_ULTBUS.q);
+        L.push('- '+f.name+(c?(' -> es de '+c.nombre+' | tel '+(c.tel||'NO CARGADO')+' | mail '+(c.mail||'NO CARGADO')):''));
+      });
+      L.push('Debajo de cada archivo el panel YA pone los botones "WhatsApp" y "Enviar por email" cuando hay telefono o mail cargado. Si Javier pide mandarlo, decile que toque ese boton (se abre el mensaje para editar antes de enviar). Si falta el telefono o el mail, decile cual falta y que lo cargue en la ficha del cliente. Nunca le mandes a buscar en otras solapas.');
+    }
+    var cand=_candidatos(msg).slice(0,5);
+    if(cand.length){
+      L.push('Clientes de la cartera que coinciden con lo que escribio (ojo: puede haber varios con el mismo apellido):');
+      cand.forEach(function(c){ L.push('- '+c.nombre+(c.doc?(' | doc '+c.doc):'')+' | tel '+(c.tel||'NO CARGADO')+' | mail '+(c.mail||'NO CARGADO')); });
+    }
+  }catch(e){}
   var out=L.join('\n');
-  if(out.length>5200) out=out.slice(0,5200)+'\n...(contexto recortado)';
+  if(out.length>7000) out=out.slice(0,7000)+'\n...(contexto recortado)';
   return out;
 }
 
@@ -2521,22 +2538,68 @@ function _telOf(o){ if(o&&o.tel)return o.tel; var C=(DATA&&DATA.contactos)||{}; 
 function _waLink(tel,nombre,ramo,nro){ var ph=String(tel||'').replace(/\D/g,''); if(!ph)return ''; if(ph.indexOf('54')!==0)ph='549'+ph.replace(/^0/,''); var msg='¡Hola '+_titulo(nombre)+'! ¿Cómo andás? Te escribo de Grupo Lafuente 👋 Estuve repasando tu seguro'+(ramo?(' de '+String(ramo).toLowerCase()):'')+' y me gustaría acercarte una cotización nueva, a ver si podemos mejorarte el precio o la cobertura. Si te interesa, te paso un presupuesto sin compromiso. ¡Un saludo grande!'; return 'https://wa.me/'+ph+'?text='+encodeURIComponent(msg); }
 function _lqRowBtns(nombre,tel,ramo,nro,presu){ var out=''; var wa=_waLink(tel,nombre,ramo,nro); out+=wa?(' <a href="'+wa+'" target="_blank" rel="noopener" style="display:inline-block;background:#25d366;color:#04310f;text-decoration:none;border-radius:8px;padding:5px 12px;font-size:13.5px;font-weight:700;margin:3px 3px 3px 8px;vertical-align:middle">📱 WhatsApp</a>'):' <span class="muted" style="font-size:12px">sin tel.</span>'; if(presu)out+=' <button class="lq-presu" data-cli="'+_esc(String(nombre).replace(/"/g,'&quot;'))+'" data-nro="'+_esc(String(nro==null?'':nro).replace(/"/g,'&quot;'))+'" style="display:inline-block;background:#15223f;color:#fff;border:1px solid #3a4e78;border-radius:8px;padding:5px 12px;font-size:13.5px;font-weight:600;cursor:pointer;margin:3px;vertical-align:middle">🧮 Presupuesto</button>'; return out; }
 window._nuevoPresupuesto=function(cli,nro){ var tab=document.querySelector('.tab[data-t="compa"]'); if(tab)tab.click(); setTimeout(function(){ var as=document.getElementById('cmpAseg'); if(as){ as.value=cli; as.dispatchEvent(new Event('change',{bubbles:true})); } setTimeout(function(){ var pol=document.getElementById('cmpPol'); if(pol&&nro){ pol.value=String(nro); pol.dispatchEvent(new Event('change',{bubbles:true})); } },160); },60); };
-var _STOPQ={POLIZA:1,POLIZAS:1,LA:1,EL:1,DE:1,DEL:1,LOS:1,LAS:1,UN:1,UNA:1,PASAME:1,PASA:1,MANDAME:1,MANDA:1,TRAEME:1,TRAE:1,ENVIAME:1,ENVIA:1,QUIERO:1,NECESITO:1,DAME:1,PDF:1,ARCHIVO:1,DOCUMENTO:1,CLIENTE:1,POR:1,FAVOR:1,COMPROBANTE:1,CERTIFICADO:1,PARA:1,CON:1,QUE:1};
-function _contactoFromQuery(q){ try{
-  var terms=_nnG(q).split(/\s+/).filter(function(t){return t.length>=3 && !_STOPQ[t];});
-  if(!terms.length)return null;
-  var best=null,bestScore=0;
-  function consider(name,doc){ if(!name)return; var nt=_nnG(name).split(/\s+/); var sc=0; terms.forEach(function(t){ if(nt.indexOf(t)>=0)sc++; }); if(sc>bestScore){bestScore=sc;best={nombre:name,doc:doc||''};} }
+var _STOPQ={POLIZA:1,POLIZAS:1,POLISA:1,POLISAS:1,LA:1,EL:1,DE:1,DEL:1,LOS:1,LAS:1,UN:1,UNA:1,PASAME:1,PASA:1,PASALE:1,MANDAME:1,MANDA:1,MANDALE:1,MANDARLE:1,TRAEME:1,TRAE:1,ENVIAME:1,ENVIA:1,ENVIAR:1,ENVIARLE:1,ENVIARSELA:1,ENVIARSELO:1,ENVIO:1,QUIERO:1,NECESITO:1,DAME:1,PDF:1,ARCHIVO:1,ARCHIVOS:1,DOCUMENTO:1,DOCUMENTOS:1,CLIENTE:1,POR:1,FAVOR:1,COMPROBANTE:1,CERTIFICADO:1,PARA:1,CON:1,QUE:1,ENDOSO:1,ANEXO:1,COPIA:1,SU:1,SUS:1,ESE:1,ESA:1,ESTE:1,ESTA:1,ESO:1,ULTIMO:1,ULTIMA:1,NUMERO:1,NRO:1,WSP:1,WPP:1,WHATSAPP:1,WASAP:1,GUASAP:1,WHATS:1,MAIL:1,CORREO:1,EMAIL:1,BOTON:1,BOTONES:1,MENSAJE:1,ADJUNTO:1,TAMBIEN:1,AHORA:1,TODAVIA:1,MOSTRAME:1,MOSTRA:1,BUSCAME:1,BUSCA:1,DESCARGA:1,DESCARGAME:1,SEGURO:1,SEGUROS:1};
+function _a(s){ return _esc(s).replace(/"/g,'&quot;'); }
+/* ===== A quien le estoy por mandar esto =====
+   Antes agarraba el primer nombre que coincidiera y listo: si habia tres San
+   Roman, se quedaba con el primero aunque no tuviera telefono. Ahora arma la
+   lista entera de candidatos, junta el telefono y el mail de todos lados
+   (contactos, polizas, ART, retiro) y deja primero al que SI se puede contactar.
+   Y cuando el archivo trae el numero de poliza en el nombre, eso manda: ese
+   numero identifica al cliente exacto. */
+function _ctoDe(nombre,doc){
+  var C=(DATA&&DATA.contactos)||{};
+  var dd=doc?String(doc).replace(/\D/g,''):'';
+  var nk='N'+_nnG(nombre).replace(/ /g,'');
+  var tel=(dd&&C['D'+dd]&&C['D'+dd].tel)||(C[nk]&&C[nk].tel)||(window._telExtra&&window._telExtra(nombre))||'';
+  var mail=(dd&&C['D'+dd]&&C['D'+dd].email)||(C[nk]&&C[nk].email)||'';
+  function barrer(arr){ (arr||[]).forEach(function(x){ if(!x||x.cli!==nombre)return; if(!tel&&x.tel)tel=x.tel; if(!mail&&x.email)mail=x.email; if(!dd&&x.doc)dd=String(x.doc).replace(/\D/g,''); }); }
+  if(!tel||!mail){ barrer(DATA.polizas); barrer(DATA.art); barrer(DATA.retiro); }
+  if((!tel||!mail)&&dd){ var cd=C['D'+dd]; if(cd){ if(!tel&&cd.tel)tel=cd.tel; if(!mail&&cd.email)mail=cd.email; } }
+  return {nombre:nombre,doc:doc||dd||'',tel:tel,mail:mail};
+}
+function _candidatos(texto){ try{
+  var terms=_nnG(texto).split(/\s+/).filter(function(t){return t.length>=3 && !_STOPQ[t] && !/^\d+$/.test(t);});
+  if(!terms.length)return [];
+  var vistos={}, out=[];
+  function consider(name,doc){
+    if(!name||vistos[name])return;
+    var nt=_nnG(name).split(/\s+/), sc=0;
+    terms.forEach(function(t){
+      if(nt.indexOf(t)>=0){ sc+=3; return; }
+      for(var i=0;i<nt.length;i++){
+        var w=nt[i];
+        if(w.length>=4&&t.length>=4&&(w.indexOf(t)===0||t.indexOf(w)===0)){ sc+=2; return; }
+        if(w.length>=5&&t.length>=5&&w.slice(0,4)===t.slice(0,4)){ sc+=1; return; }
+      }
+    });
+    if(sc<2)return;
+    vistos[name]=1;
+    var c=_ctoDe(name,doc); c.score=sc; out.push(c);
+  }
   (DATA.polizas||[]).forEach(function(p){consider(p.cli,p.doc);});
   (DATA.art||[]).forEach(function(a){consider(a.cli,a.doc);});
   (DATA.retiro||[]).forEach(function(r){consider(r.cli,r.doc);});
-  if(!best||bestScore<1)return null;
-  var C=(DATA&&DATA.contactos)||{}; var dd=best.doc?String(best.doc).replace(/\D/g,''):''; var nk='N'+_nnG(best.nombre).replace(/ /g,'');
-  var tel=(dd&&C['D'+dd]&&C['D'+dd].tel)||(C[nk]&&C[nk].tel)||(window._telExtra&&window._telExtra(best.nombre))||'';
-  var mail=(dd&&C['D'+dd]&&C['D'+dd].email)||(C[nk]&&C[nk].email)||'';
-  if(!mail){ var P=DATA.polizas||[]; for(var i=0;i<P.length;i++){ if(P[i].cli===best.nombre&&P[i].email){mail=P[i].email;break;} } }
-  best.tel=tel; best.mail=mail; return best;
-}catch(e){return null;} }
+  out.sort(function(a,b){
+    if(b.score!==a.score)return b.score-a.score;
+    var ad=(a.tel?2:0)+(a.mail?1:0), bd=(b.tel?2:0)+(b.mail?1:0);
+    if(bd!==ad)return bd-ad;
+    return a.nombre.length-b.nombre.length;
+  });
+  return out;
+}catch(e){ return []; } }
+function _contactoFromQuery(q){ var c=_candidatos(q); return c.length?c[0]:null; }
+/* El nombre del archivo casi siempre trae el numero de poliza: con eso sabemos
+   exactamente de quien es, sin adivinar por el apellido. */
+function _ctoDeArchivo(fname,q){ try{
+  var nums=String(fname||'').match(/\d{5,10}/g)||[];
+  var POL=DATA.polizas||[];
+  for(var i=0;i<nums.length;i++){
+    for(var j=0;j<POL.length;j++){ if(String(POL[j].nro||'')===nums[i]) return _ctoDe(POL[j].cli,POL[j].doc); }
+  }
+  var c=_candidatos(String(fname||'').replace(/[._\-]+/g,' ')+' '+(q||''));
+  return c.length?c[0]:null;
+}catch(e){ return null; } }
 /* ===== Instagram de Grupo Lafuente =====
    Poner el usuario SIN la arroba, por ejemplo: var IG_USER='grupolafuente';
    Si queda vacio, los mensajes salen como antes, sin la linea de Instagram. */
@@ -2569,6 +2632,39 @@ function _abrirParaElCliente(btn){
    PDF en Drive. Si no tenemos el id del archivo, va el link de Drive pelado. */
 var LINK_BASE='https://javierlafuente88-dotcom.github.io/cartera/poliza.html';
 function _linkPoliza(fid,url){ var id=String(fid||''); return /^[A-Za-z0-9_-]{15,80}$/.test(id)?(LINK_BASE+'?id='+id):(url||''); }
+/* ===== Los archivos encontrados, con sus botones de envio =====
+   Se arma aparte para poder volver a mostrarlo cuando Javier dice "mandaselo
+   por wsp" despues, sin tener que buscar de nuevo en Drive. */
+function _botonesEnvio(fid,url,c){
+  var out='';
+  if(c.tel) out+='<button class="ia-wa" data-fid="'+_a(String(fid||''))+'" data-tel="'+_a(String(c.tel||''))+'" data-nombre="'+_a(_titulo(c.nombre))+'" data-link="'+_a(String(url||''))+'" style="display:inline-block;background:#25d366;color:#04310f;border:0;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;cursor:pointer;margin:3px 3px 0 0">📱 WhatsApp</button>';
+  if(c.mail) out+='<button class="ia-sendmail" data-fid="'+_a(String(fid||''))+'" data-to="'+_a(String(c.mail||''))+'" data-nombre="'+_a(_titulo(c.nombre))+'" style="display:inline-block;background:#2f5fd0;color:#fff;border:0;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;cursor:pointer;margin:3px 3px 0 0">✉️ Enviar por email</button>';
+  return out;
+}
+function _renderArchivos(files,q,total){
+  var items=(files||[]).map(function(f){
+    var c=_ctoDeArchivo(f.name,q);
+    var envio='';
+    if(c){
+      var bot=_botonesEnvio(f.id,f.url,c);
+      if(bot){ envio='Enviar a <b>'+_esc(_titulo(c.nombre))+'</b>: '+bot; }
+      else{
+        envio='<span class="muted" style="font-size:11.5px">'+_esc(_titulo(c.nombre))+' no tiene tel\u00e9fono ni mail cargado.</span>';
+        var otros=_candidatos(String(f.name||'').replace(/[._\-]+/g,' ')+' '+(q||'')).filter(function(x){return x.nombre!==c.nombre&&(x.tel||x.mail);}).slice(0,3);
+        if(otros.length){
+          envio+='<div class="muted" style="font-size:11.5px;margin-top:3px">\u00bfSer\u00e1 alguno de estos?</div>'+otros.map(function(x){
+            return '<button class="ia-otro" data-fid="'+_a(String(f.id||''))+'" data-link="'+_a(String(f.url||''))+'" data-nombre="'+_a(_titulo(x.nombre))+'" data-tel="'+_a(String(x.tel||''))+'" data-mail="'+_a(String(x.mail||''))+'" style="background:#15223f;color:#cfe3ff;border:1px solid #3a4e78;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;margin:3px 3px 0 0">'+_esc(_titulo(x.nombre))+(x.tel?' 📱':'')+(x.mail?' ✉️':'')+'</button>';
+          }).join('');
+        }
+      }
+    }
+    return '<div style="margin:8px 0;padding-bottom:7px;border-bottom:1px solid #1d2a44"><a href="'+_a(f.url)+'" target="_blank" rel="noopener" style="color:#7ab8ff;text-decoration:none">📄 '+_esc(f.name)+'</a>'+(envio?('<div class="ia-envio" style="margin-top:4px">'+envio+'</div>'):'')+'</div>';
+  }).join('');
+  var n=(files||[]).length;
+  var cab='Encontr\u00e9 '+n+' archivo'+(n!==1?'s':'')+' en la carpeta. Abrilo, o envi\u00e1selo directo:<br>';
+  var pie=(total&&total>n)?('<div class="muted" style="margin-top:6px;font-size:11px">Hay '+total+' en total; afin\u00e1 con el n\u00ba de p\u00f3liza o el apellido.</div>'):'';
+  return cab+items+pie;
+}
 function _waTel(tel){ var ph=String(tel||'').replace(/\D/g,''); if(!ph)return ''; if(ph.indexOf('54')!==0)ph='549'+ph.replace(/^0/,''); return ph; }
 function _waMsgDef(nombre,link){ return 'Hola '+_titulo(nombre)+', ¿cómo andás? Te envío tu póliza 📄 La podés descargar acá: '+link+' — cualquier consulta quedo a disposición. Saludos, Grupo Lafuente.'+_igLinea(); }
 function _waSendLink(tel,nombre,link){ var ph=_waTel(tel); if(!ph)return ''; return 'https://wa.me/'+ph+'?text='+encodeURIComponent(_waMsgDef(nombre,link)); }
@@ -2769,6 +2865,20 @@ function _openMailEditor(fid,to,nombre,btn){
   }catch(e){ try{btn._editorOpen=0;}catch(_e){} }
 }
 window._openMailEditor=_openMailEditor;
+/* Reconocer lo que pide aunque lo escriba corto, con faltas o sin acentos. */
+function _pideArchivo(q){
+  var n=' '+_nnG(q)+' ';
+  var cosa=/\b(POLI[SZ]A|POLI[SZ]AS|PDF|ARCHIVO|ARCHIVOS|DOCUMENTO|DOCUMENTOS|COMPROBANTE|CERTIFICAD\w*|ENDOSO|CUPON|TARJETA VERDE|CEDULA)\b/.test(n);
+  var pedido=/\b(PASA|PASAME|PASAMELA|PASALE|MANDA|MANDAME|MANDALE|MANDASELA|MANDASELO|TRAE|TRAEME|ENVIA|ENVIAME|ENVIAR|ENVIARLE|DESCARGA\w*|BAJA|BAJAME|DAME|QUIERO|NECESITO|BUSCA|BUSCAME|MOSTRA|MOSTRAME|CONSEGUI\w*|VENI|TENES|BUSCAR|VER)\b/.test(n);
+  if(cosa&&pedido)return true;
+  if(cosa&&_candidatos(q).length)return true;        // "la polisa de san roman"
+  if(pedido&&_pideEnvio(q)&&_candidatos(q).length)return true; // "mandale por wsp a garcia"
+  return false;
+}
+function _pideEnvio(q){
+  var n=' '+_nnG(q)+' ';
+  return /\b(WSP|WPP|WAPP|WHATSAPP|WHATSAP|WASAP|GUASAP|WHATS|MAIL|CORREO|EMAIL|BOTON|BOTONES|MENSAJE)\b/.test(n);
+}
 window.iaSend=async function(text){
   var inp=document.getElementById('iaInp');
   var q=(text!==undefined?text:(inp?inp.value:'')).trim(); if(!q)return;
@@ -2778,24 +2888,21 @@ window.iaSend=async function(text){
   // --- consulta de datos sobre la cartera (filtros/montos/vencimientos, exacto y local) ---
   var _lq=localQuery(q);
   if(_lq!=null){ wait.innerHTML=_lq; HIST.push({role:'a',text:'[consulta de datos de cartera]'}); return; }
+  // --- "mandaselo por wsp" despues de haber buscado: no vuelvo a buscar,
+  //     le muestro de nuevo lo mismo con los botones ---
+  if(_pideEnvio(q) && window._ULTBUS && _ULTBUS.files && _ULTBUS.files.length && (Date.now()-_ULTBUS.ts)<45*60000 && !_candidatos(q).length){
+    wait.innerHTML='Acá lo tenés de nuevo — tocá el botón y editá el mensaje antes de enviarlo:<br>'+_renderArchivos(_ULTBUS.files,_ULTBUS.q,_ULTBUS.total);
+    HIST.push({role:'a',text:'[volvi a mostrar los archivos con los botones de envio]'});
+    return;
+  }
   // --- pedido de una póliza/archivo: buscar en la carpeta de Drive ---
-  if(/(p[óo]liza|pdf|archivo|documento|comprobante|certificad|p[óo]lizas)/i.test(q) && /(pasa|pas[áa]|manda|mand[áa]|mand[aá]me|tra[eé]|traeme|env[íi]|enviame|descarg|baj|bajame|dame|quiero|necesito|busca|buscame|mostr|consegu[íi]|ven[íi])/i.test(q)){
+  if(_pideArchivo(q)){
     wait.innerHTML='<span class="muted">buscando en la carpeta de Drive…</span>';
     var dr=await bk({action:'driveFind',q:q},25000);
     if(dr&&dr.ok){
       if(dr.files&&dr.files.length){
-        var _cto=_contactoFromQuery(q);
-        var items=dr.files.map(function(f){
-          var send='';
-          if(_cto){
-            var wl=_cto.tel?_waSendLink(_cto.tel,_cto.nombre,f.url):''; var ml=_cto.mail?_mailSendLink(_cto.mail,_cto.nombre,f.url):'';
-            if(wl)send+='<button class="ia-wa" data-fid="'+_esc(String(f.id||''))+'" data-tel="'+_esc(String(_cto.tel||''))+'" data-nombre="'+_esc(_titulo(_cto.nombre))+'" data-link="'+_esc(String(f.url||''))+'" style="display:inline-block;background:#25d366;color:#04310f;border:0;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;cursor:pointer;margin:3px 3px 0 0">📱 WhatsApp</button>';
-            if(_cto.mail)send+='<button class="ia-sendmail" data-fid="'+_esc(String(f.id||''))+'" data-to="'+_esc(_cto.mail)+'" data-nombre="'+_esc(_titulo(_cto.nombre))+'" style="display:inline-block;background:#2f5fd0;color:#fff;border:0;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;cursor:pointer;margin:3px 3px 0 0">✉️ Enviar por email</button>';
-            if(!wl&&!ml)send='<span class="muted" style="font-size:11px">(sin tel. ni mail cargado)</span>';
-          }
-          return '<div style="margin:8px 0;padding-bottom:7px;border-bottom:1px solid #1d2a44"><a href="'+_esc(f.url)+'" target="_blank" rel="noopener" style="color:#7ab8ff;text-decoration:none">📄 '+_esc(f.name)+'</a>'+(send?('<div style="margin-top:4px">Enviar a '+_esc(_titulo(_cto.nombre))+': '+send+'</div>'):'')+'</div>';
-        }).join('');
-        wait.innerHTML='Encontré '+dr.files.length+' archivo'+(dr.files.length!==1?'s':'')+' en la carpeta'+(_cto?(' de <b>'+_esc(_titulo(_cto.nombre))+'</b>'):'')+'. Abrilo, o enviáselo directo:<br>'+items+(dr.count>dr.files.length?('<div class="muted" style="margin-top:6px;font-size:11px">Hay '+dr.count+' en total; afiná con el nº de póliza o el apellido.</div>'):'');
+        window._ULTBUS={q:q,files:dr.files.slice(0,8),total:dr.count||dr.files.length,ts:Date.now()};
+        wait.innerHTML=_renderArchivos(dr.files,q,dr.count);
       } else {
         wait.innerHTML='No encontré ninguna póliza con eso en la carpeta. Probá con el número de póliza o el apellido tal como está escrito en el nombre del archivo.';
       }
@@ -2809,7 +2916,7 @@ window.iaSend=async function(text){
     return;
   }
   var ctx=iaCtx(q);
-  var hist=HIST.slice(-7,-1).map(function(h){return (h.role==='u'?'Javier: ':'Asistente: ')+h.text;}).join('\n');
+  var hist=HIST.slice(-13,-1).map(function(h){return (h.role==='u'?'Javier: ':'Asistente: ')+h.text;}).join('\n');
   var r=null;
   for(var _att=0;_att<3;_att++){
     r=await bk({action:'ai',q:q,ctx:ctx,h:hist});
@@ -2833,13 +2940,13 @@ window.iaSend=async function(text){
 var CHIPS=['¿Qué vence esta semana?','Resumime la cartera','Pasame la póliza de ','Redactá un WhatsApp de renovación'];
 window.iaInit=function(){
   if(window._iaReady)return; window._iaReady=true;
-  var _im=document.getElementById('iaMsgs'); if(_im&&!_im._lqWired){_im._lqWired=1;_im.addEventListener('click',function(e){var b=e.target.closest('.lq-presu'); if(b){e.preventDefault();window._nuevoPresupuesto(b.getAttribute('data-cli'),b.getAttribute('data-nro'));return;} var sb=e.target.closest('.ia-sendmail'); if(sb){e.preventDefault();_openMailEditor(sb.getAttribute('data-fid'),sb.getAttribute('data-to'),sb.getAttribute('data-nombre'),sb);return;} var wb=e.target.closest('.ia-wa'); if(wb){e.preventDefault();_abrirParaElCliente(wb);_openWaEditor(wb.getAttribute('data-fid'),wb.getAttribute('data-tel'),wb.getAttribute('data-nombre'),wb.getAttribute('data-link'),wb);return;}});}
+  var _im=document.getElementById('iaMsgs'); if(_im&&!_im._lqWired){_im._lqWired=1;_im.addEventListener('click',function(e){var b=e.target.closest('.lq-presu'); if(b){e.preventDefault();window._nuevoPresupuesto(b.getAttribute('data-cli'),b.getAttribute('data-nro'));return;} var sb=e.target.closest('.ia-sendmail'); if(sb){e.preventDefault();_openMailEditor(sb.getAttribute('data-fid'),sb.getAttribute('data-to'),sb.getAttribute('data-nombre'),sb);return;} var ob=e.target.closest('.ia-otro'); if(ob){e.preventDefault();var cnt=ob.closest('.ia-envio'); if(cnt){var cc={nombre:ob.getAttribute('data-nombre'),tel:ob.getAttribute('data-tel'),mail:ob.getAttribute('data-mail')}; cnt.innerHTML='Enviar a <b>'+_esc(cc.nombre)+'</b>: '+_botonesEnvio(ob.getAttribute('data-fid'),ob.getAttribute('data-link'),cc);} return;} var wb=e.target.closest('.ia-wa'); if(wb){e.preventDefault();_abrirParaElCliente(wb);_openWaEditor(wb.getAttribute('data-fid'),wb.getAttribute('data-tel'),wb.getAttribute('data-nombre'),wb.getAttribute('data-link'),wb);return;}});}
   var ch=document.getElementById('iaChips');
   if(ch){ ch.innerHTML=CHIPS.map(function(c){return '<span class="chip-ia" style="background:#13203a;border:1px solid #2c416e;color:#bcd0ff;border-radius:999px;padding:6px 10px;font-size:12.5px;cursor:pointer">'+_esc(c)+'</span>';}).join('');
     [].forEach.call(ch.querySelectorAll('.chip-ia'),function(el){ el.onclick=function(){ var t=el.textContent; if(/\s$/.test(t)){ var ip=document.getElementById('iaInp'); if(ip){ip.value=t; ip.focus();} } else { iaSend(t); } }; }); }
   var sb=document.getElementById('iaSend'); if(sb)sb.onclick=function(){ iaSend(); };
   var ip=document.getElementById('iaInp'); if(ip)ip.addEventListener('keydown',function(e){ if(e.key==='Enter')iaSend(); });
-  bubble('¡Hola Javier! Soy tu asistente de cartera. Puedo responder sobre tus pólizas y vencimientos, redactar mensajes y <b>pasarte la póliza en PDF</b> desde la carpeta de Drive (ej: <i>"pasame la póliza de García"</i> o <i>"mandame el pdf de la 4206122"</i>). Preguntá lo que quieras \U0001F447','a');
+  bubble('¡Hola Javier! Soy tu asistente de cartera. Puedo responder sobre tus pólizas y vencimientos, redactar mensajes y <b>pasarte la póliza en PDF</b> desde la carpeta de Drive (ej: <i>"pasame la póliza de García"</i> o <i>"mandame el pdf de la 4206122"</i>). Preguntá lo que quieras 👇','a');
 };
 })();
 </script>
