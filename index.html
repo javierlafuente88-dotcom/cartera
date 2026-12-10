@@ -2876,6 +2876,15 @@ window._openMailEditor=_openMailEditor;
      (vacio)                  -> el que trae el backend por defecto
    Si el nombre no existiera, el dashboard reintenta solo con el del backend. */
 var AI_MODEL='gemini-flash-latest';
+/* La consulta local (la tabla exacta) es rapidisima y no se equivoca con los
+   numeros, pero se comia cualquier frase que nombrara un ramo. Si Javier esta
+   pidiendo que PIENSE algo (por que, que conviene, que haria), lo mando al
+   modelo con todo el contexto, que para eso esta. */
+function _esRazonamiento(q){
+  var n=' '+_nnG(q)+' ';
+  if(/\b(LISTA|LISTAME|LISTAR|LISTADO|MOSTRAME|MOSTRA|FILTRA|FILTRAME|CUANTOS|CUANTAS|CUANTO)\b/.test(n)) return false;
+  return /\b(POR QUE|PORQUE|CONVIENE|RECOMENDAS|RECOMENDAME|RECOMENDACION|OPINAS|OPINION|ESTRATEGIA|PENSALO|PENSA|ANALIZA|ANALIZAME|ANALISIS|COMPARA|COMPARAME|QUE HAGO|QUE HARIAS|DEBERIA|PRIORIZO|PRIORIZAR|PRIORIDAD|SUGERI|SUGERIS|SUGERIME|IDEAS|ENCARO|VALE LA PENA|TIENE SENTIDO|EXPLICAME|DECIDIR|ELEGIR|ELIJO|ME SIRVE|OPORTUNIDAD|OPORTUNIDADES|ARGUMENTO|ARGUMENTOS|COMO LE DIGO|COMO LE EXPLICO)\b/.test(n);
+}
 function _pideArchivo(q){
   var n=' '+_nnG(q)+' ';
   var cosa=/\b(POLI[SZ]A|POLI[SZ]AS|PDF|ARCHIVO|ARCHIVOS|DOCUMENTO|DOCUMENTOS|COMPROBANTE|CERTIFICAD\w*|ENDOSO|CUPON|TARJETA VERDE|CEDULA)\b/.test(n);
@@ -2896,7 +2905,7 @@ window.iaSend=async function(text){
   bubble(_esc(q),'u'); HIST.push({role:'u',text:q});
   var wait=bubble('<span class="muted">pensando...</span>','a');
   // --- consulta de datos sobre la cartera (filtros/montos/vencimientos, exacto y local) ---
-  var _lq=localQuery(q);
+  var _lq=_esRazonamiento(q)?null:localQuery(q);
   if(_lq!=null){ wait.innerHTML=_lq; HIST.push({role:'a',text:'[consulta de datos de cartera]'}); return; }
   // --- "mandaselo por wsp" despues de haber buscado: no vuelvo a buscar,
   //     le muestro de nuevo lo mismo con los botones ---
