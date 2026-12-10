@@ -2942,6 +2942,7 @@ window.iaSend=async function(text){
     if(r&&r.ok)break;
     var _e=(r&&r.error)||'sin_conexion';
     if(_mdl&&/^API_4/.test(_e)){ _mdl=''; continue; }  // el modelo pedido no existe: voy al del backend
+    if(_mdl&&_att>=1){ _mdl=''; }  // el modelo grande esta saturado: termino con el liviano antes que dejarlo sin respuesta
     if(_e!=='timeout'&&_e!=='API_503'&&_e!=='sin_conexion')break;
     if(_att<2){ try{wait.innerHTML='<span class="muted">pensando… (reintentando '+(_att+2)+'/3)</span>';}catch(e){} await new Promise(function(res){setTimeout(res,2500);}); }
   }
