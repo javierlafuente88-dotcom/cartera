@@ -364,13 +364,25 @@ function nk(s){return String(s||'').toUpperCase().normalize('NFD').replace(/[̀-
 var USE_BACKEND_DATA=true;
 var GID2TAB={1516937969:"CARTERA COMPLETA",701885564:"Comparativas"};
 var _DS={at:0,tabs:null,pend:null};
+function dsAviso(txt){ try{ var lm=document.getElementById('loadmsg'); if(lm&&txt) lm.textContent=txt; }catch(e){} }
 function dsAll(fresh){
   if(!fresh&&_DS.tabs&&(Date.now()-_DS.at)<10000) return Promise.resolve(_DS.tabs);
   if(!fresh&&_DS.pend) return _DS.pend;
-  var pr=bk({action:"all"},30000).then(function(r){
-    if(!(r&&r.ok&&r.tabs)) throw new Error((r&&r.error)||"sin_datos");
-    _DS.tabs=r.tabs;_DS.at=Date.now();_DS.pend=null;return r.tabs;
-  },function(e){_DS.pend=null;throw e;});
+  /* El Apps Script tarda bastante mas la primera vez del dia: tiene que
+     "despertar" y recien ahi leer la planilla entera. Con un solo intento de
+     30 segundos el dashboard se rendia y mostraba "sin conexion" para siempre,
+     aunque el backend estuviera perfecto. Ahora espera mas y reintenta solo. */
+  var pr=(async function(){
+    var ultimo='sin_datos';
+    for(var i=0;i<3;i++){
+      var r=await bk({action:'all'},60000);
+      if(r&&r.ok&&r.tabs){ _DS.tabs=r.tabs; _DS.at=Date.now(); _DS.pend=null; dsAviso(''); return r.tabs; }
+      ultimo=(r&&r.error)||'sin_datos';
+      if(ultimo!=='timeout'&&ultimo!=='sin_conexion') break;
+      if(i<2){ dsAviso('La planilla esta tardando en responder (intento '+(i+2)+' de 3)\u2026'); await new Promise(function(res){setTimeout(res,2000);}); }
+    }
+    _DS.pend=null; throw new Error(ultimo);
+  })();
   _DS.pend=pr;return pr;
 }
 function gvizUrl(tab){return 'https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&headers=1&sheet='+encodeURIComponent(tab);}
@@ -464,7 +476,12 @@ async function loadData(){
     boot();
     (function pingInit(n){ bk({action:'ping'}).then(function(r){ if((!r||!r.ok)&&n>0) setTimeout(function(){pingInit(n-1);}, 4000); }); })(4);
   }catch(e){
-    document.body.insertAdjacentHTML('afterbegin','<div style="padding:18px;background:#fff3bf;color:#a07800;font-family:sans-serif">No pude leer tu planilla CARTERA. Verificá que esté compartida como <b>"Cualquiera con el enlace: Lector"</b> y que el dashboard esté hosteado. Detalle: '+(e&&e.message||e)+'</div>');
+    var _det=String((e&&e.message)||e||'');
+    var _lento=/timeout|sin_conexion|sin_datos/.test(_det);
+    var _txt=_lento
+      ? 'La planilla tard\u00f3 demasiado en responder. Suele pasar la primera vez del d\u00eda, cuando el backend reci\u00e9n arranca. Prob\u00e1 de nuevo.'
+      : 'No pude leer tu planilla CARTERA. Detalle: '+_det;
+    document.body.insertAdjacentHTML('afterbegin','<div style="padding:18px;background:#fff3bf;color:#a07800;font-family:sans-serif">'+_txt+' <button onclick="location.reload()" style="margin-left:10px;background:#a07800;color:#fff;border:0;border-radius:7px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer">Reintentar</button></div>');
   }
 }
 function boot(){
