@@ -3004,6 +3004,10 @@ window._openMailEditor=_openMailEditor;
    deja los dos botones con el mensaje de renovacion ya escrito y editable.
    Si el PDF no esta, igual se puede avisar: por WhatsApp sin link, y por
    mail con un mailto (el backend solo sabe mandar adjuntando el archivo). */
+/* El mismo cableado de los botones de envio, para poder usarlo tambien fuera
+   del chat (Renovaciones). */
+function _wireEnvio(el){ if(!el||el._lqWired)return; el._lqWired=1; el.addEventListener('click',function(e){var b=e.target.closest('.lq-presu'); if(b){e.preventDefault();window._nuevoPresupuesto(b.getAttribute('data-cli'),b.getAttribute('data-nro'));return;} var sb=e.target.closest('.ia-sendmail'); if(sb){e.preventDefault();_openMailEditor(sb.getAttribute('data-fid'),sb.getAttribute('data-to'),sb.getAttribute('data-nombre'),sb);return;} var ob=e.target.closest('.ia-otro'); if(ob){e.preventDefault();var cnt=ob.closest('.ia-envio'); if(cnt){var cc={nombre:ob.getAttribute('data-nombre'),tel:ob.getAttribute('data-tel'),mail:ob.getAttribute('data-mail')}; cnt.innerHTML='Enviar a <b>'+_esc(cc.nombre)+'</b>: '+_botonesEnvio(ob.getAttribute('data-fid'),ob.getAttribute('data-link'),cc);} return;} var wb=e.target.closest('.ia-wa'); if(wb){e.preventDefault();_abrirParaElCliente(wb);_openWaEditor(wb.getAttribute('data-fid'),wb.getAttribute('data-tel'),wb.getAttribute('data-nombre'),wb.getAttribute('data-link'),wb);return;}}); }
+window._wireEnvio=_wireEnvio;
 window._envioRenov=async function(host,d){
   var c={nombre:_titulo(d.nombre||''),tel:d.tel||'',mail:d.mail||''};
   var venc=d.ven?String(d.ven).split('-').reverse().join('/'):'';
@@ -3163,10 +3167,6 @@ window.iaSend=async function(text){
 var CHIPS=['¿Qué vence esta semana?','Resumime la cartera','Pasame la póliza de ','Redactá un WhatsApp de renovación'];
 window.iaInit=function(){
   if(window._iaReady)return; window._iaReady=true;
-/* El mismo cableado de los botones de envio, para poder usarlo tambien fuera
-   del chat (Renovaciones). */
-function _wireEnvio(el){ if(!el||el._lqWired)return; el._lqWired=1; el.addEventListener('click',function(e){var b=e.target.closest('.lq-presu'); if(b){e.preventDefault();window._nuevoPresupuesto(b.getAttribute('data-cli'),b.getAttribute('data-nro'));return;} var sb=e.target.closest('.ia-sendmail'); if(sb){e.preventDefault();_openMailEditor(sb.getAttribute('data-fid'),sb.getAttribute('data-to'),sb.getAttribute('data-nombre'),sb);return;} var ob=e.target.closest('.ia-otro'); if(ob){e.preventDefault();var cnt=ob.closest('.ia-envio'); if(cnt){var cc={nombre:ob.getAttribute('data-nombre'),tel:ob.getAttribute('data-tel'),mail:ob.getAttribute('data-mail')}; cnt.innerHTML='Enviar a <b>'+_esc(cc.nombre)+'</b>: '+_botonesEnvio(ob.getAttribute('data-fid'),ob.getAttribute('data-link'),cc);} return;} var wb=e.target.closest('.ia-wa'); if(wb){e.preventDefault();_abrirParaElCliente(wb);_openWaEditor(wb.getAttribute('data-fid'),wb.getAttribute('data-tel'),wb.getAttribute('data-nombre'),wb.getAttribute('data-link'),wb);return;}}); }
-window._wireEnvio=_wireEnvio;
   _wireEnvio(document.getElementById('iaMsgs'));
   var ch=document.getElementById('iaChips');
   if(ch){ ch.innerHTML=CHIPS.map(function(c){return '<span class="chip-ia" style="background:#13203a;border:1px solid #2c416e;color:#bcd0ff;border-radius:999px;padding:6px 10px;font-size:12.5px;cursor:pointer">'+_esc(c)+'</span>';}).join('');
