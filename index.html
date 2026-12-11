@@ -436,7 +436,7 @@ async function loadData(){
        no perder nunca los datos del cliente (telefono, mail, direccion), pero
        entran marcadas y no suman en ningun total. Si el backend todavia no
        devuelve esa hoja, llega vacia y el dashboard funciona como siempre. */
-    const [bs,si,art,ret,anu]=await Promise.all([gvizCsv(1516937969),gviz('SINIESTROS'),gviz('ART').catch(()=>[]),gviz('retiro').catch(()=>[]),gviz('ANULADAS').catch(()=>[])]);
+    const [bs,si,art,ret,anu,artb]=await Promise.all([gvizCsv(1516937969),gviz('SINIESTROS'),gviz('ART').catch(()=>[]),gviz('retiro').catch(()=>[]),gviz('ANULADAS').catch(()=>[]),gviz('ART BAJAS').catch(()=>[])]);
     const cmap={};
     const P=[];
     let _contactos={};
@@ -460,7 +460,11 @@ async function loadData(){
     const S=si.filter(s=>String(s.ASEGURADO||s.POLIZA||'').trim()!=='').map((s,i)=>{const est=String(s.ESTADO||'').trim().toLowerCase();return {id:'S'+(i+1),fecha:isoG(s.FECHASINIESTRO),nro:s.NSINIESTRO!=null?String(s.NSINIESTRO):'',pol:s.POLIZA!=null?String(s.POLIZA):'',pat:s.PATENTE||'',cli:String(s.ASEGURADO||''),idc:String(s.ASEGURADO||''),comp:String(s.COMPANIA||'').toUpperCase(),tipo:s.TIPO||'',denuncia:isoG(s.FECHADEDENUNCIA),est:est||'sin estado',estRaw:String(s.ESTADO||''),abierto:!/termin/.test(est),obs:String(s.OBSERVACIONES||'')};});
     const A=art.filter(a=>String(a.ASEGURADO||'').trim()!=='').map((a,_ix)=>({_i:_ix,comp:String(a.COMPANIA||'').toUpperCase(),codigo:String(a['CODIGODEPRODUCTOR69743']||'').trim(),cli:String(a.ASEGURADO||''),doc:a.CUITODNI!=null?String(a.CUITODNI):'',sec:String(a.SECCION||'').trim(),contador:String(a.CONTADOR||''),inicio:artMes(a.INICIODEVIGENCIA),iniso:isoG(a.INICIODEVIGENCIA),capitas:a.CAPITAS!=null?String(a.CAPITAS):'',alic:a.ALICUOTA!=null?String(a.ALICUOTA):'',aumento:a.AUMENTO!=null?String(a.AUMENTO):'',mes:String(a.MES||''),deuda:a.DEUDA!=null?String(a.DEUDA):'',scvo:String(a.SCVO||''),contacto:String(a.CONTACTO||''),bajaC:String(a.BAJA||''),recotizar:String(a.RECOTIZAR||'')}));
     const R=ret.filter(r=>String(r.ASEGURADO||'').trim()!=='').map((r,_ix)=>({_i:_ix,comp:String(r.COMPANIA||'').toUpperCase(),codigo:String(r.CODIGO||'').trim(),cli:String(r.ASEGURADO||''),doc:r.CUITODNI!=null?String(r.CUITODNI):'',sec:String(r.SECCION||'').trim(),plan:String(r.PLAN||''),nro:r.POLIZA!=null?String(r.POLIZA):'',inicio:isoG(r.INICIO),nac:isoG(r.FECHADENACIMIENTO),premio:r.PREMIO!=null?String(r.PREMIO):'',comision:r.COMISION!=null?String(r.COMISION):'',frec:String(r.FRECUENCIA||''),obs:String(r.GANANCIAMENSUAL||'')}));
-    DATA={polizas:P,clientes:C,siniestros:S,art:A,retiro:R,contactos:_contactos};
+    /* ART BAJAS: las ART dadas de baja. Van en su propia lista, no mezcladas con
+       las vigentes, para que la solapa ART y su editor sigan trabajando solo sobre
+       las activas. Se usan para no perder al cliente ni su contacto. */
+    const AB=(artb||[]).filter(a=>String(a.ASEGURADO||'').trim()!=='').map((a,_ix)=>({_i:'B'+_ix,ex:true,comp:String(a.COMPANIA||'').toUpperCase(),codigo:String(a['CODIGODEPRODUCTOR69743']||'').trim(),cli:String(a.ASEGURADO||''),doc:a.CUITODNI!=null?String(a.CUITODNI):'',sec:String(a.SECCION||'').trim()||'DE BAJA',contador:String(a.CONTADOR||''),inicio:artMes(a.INICIODEVIGENCIA),iniso:isoG(a.INICIODEVIGENCIA),capitas:a.CAPITAS!=null?String(a.CAPITAS):'',alic:a.ALICUOTA!=null?String(a.ALICUOTA):'',aumento:a.AUMENTO!=null?String(a.AUMENTO):'',mes:String(a.MES||''),deuda:a.DEUDA!=null?String(a.DEUDA):'',scvo:String(a.SCVO||''),contacto:String(a.CONTACTO||''),bajaC:String(a.BAJA||''),recotizar:String(a.RECOTIZAR||'')}));
+    DATA={polizas:P,clientes:C,siniestros:S,art:A,artBajas:AB,retiro:R,contactos:_contactos};
     try{ const cm=await gvizCsv(701885564); DATA.comparativas=(cm&&cm.length&&('PREMIONUEVO' in cm[0]))?cm.filter(o=>String((o.ASEGURADO!=null?o.ASEGURADO:'')+(o.POLIZA!=null?o.POLIZA:'')+(o.PREMIONUEVO!=null?o.PREMIONUEVO:'')).trim()!==''):[]; }catch(e){ DATA.comparativas=[]; }
     DATA.seguimientos=[];
     try{ var _vrs=await Promise.all(['VR_FICHAS','VR_CONTACTOS','VR_NOTAS','VR_VENTAS','VR_PROSPECTOS','VR_ARCHIVOS','VR_EQUIPO'].map(function(n){return gviz(n).catch(function(){return [];});}));
@@ -579,6 +583,7 @@ function render(){
   (DATA.retiro||[]).forEach(r=>{if(F.comp&&r.comp!==F.comp)return;if(!_mok(r.cli,r.doc,r.plan+' '+r.nro))return;const m=_ens(r.cli,r.doc);m.comps.add(r.comp);m.ramos.add('RETIRO');m.n++;m.vig++;});
   // Los que se dieron de baja siguen en la lista, marcados, sin sumar coberturas vigentes.
   (DATA.polizas||[]).filter(p=>p.ex).forEach(p=>{const nm=clientName(p.idc)||p.idc;if(F.comp&&p.comp!==F.comp)return;if(!_mok(nm,p.doc,p.nro+' '+p.obs))return;const m=_ens(nm,p.doc);m.ex=(m.ex||0)+1;if(!m.n){m.comps.add(p.comp);m.ramos.add(p.ramo);}});
+  (DATA.artBajas||[]).forEach(a=>{if(F.comp&&a.comp!==F.comp)return;if(!_mok(a.cli,a.doc,a.sec))return;const m=_ens(a.cli,a.doc);m.ex=(m.ex||0)+1;if(!m.n){m.comps.add(a.comp);m.ramos.add('ART');}});
   window._M=M;
   const cli=Object.values(M).sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es',{sensitivity:'base'}));
   setHead('tc',['Cliente','DNI/CUIT','Compañías','Coberturas','Ramos / productos','Próx. venc.','Estado'],['','','','num','','num','']);
@@ -641,7 +646,7 @@ function renderDetail(id){
   // cuentan en la cuota ni en el estado activo/inactivo.
   const pols=POL.filter(p=>_uk(clientName(p.idc)||p.idc,p.doc)===id)
     .concat((DATA.polizas||[]).filter(p=>p.ex&&_uk(clientName(p.idc)||p.idc,p.doc)===id));
-  const artC=(DATA.art||[]).filter(a=>_uk(a.cli,a.doc)===id);
+  const artC=(DATA.art||[]).filter(a=>_uk(a.cli,a.doc)===id).concat((DATA.artBajas||[]).filter(a=>_uk(a.cli,a.doc)===id));
   const retC=(DATA.retiro||[]).filter(r=>_uk(r.cli,r.doc)===id);
   const sinC=(SIN||[]).filter(s=>_uk(s.cli,'')===id);
   const m=(window._M&&window._M[id])||{};
@@ -2581,6 +2586,7 @@ function _esEx(nombre){
   var act=false, ex=false;
   (DATA.polizas||[]).forEach(function(p){ if(p.cli!==nombre)return; if(p.ex)ex=true; else act=true; });
   if(!act) act=(DATA.art||[]).some(function(a){return a.cli===nombre;})||(DATA.retiro||[]).some(function(r){return r.cli===nombre;});
+  if(!ex) ex=(DATA.artBajas||[]).some(function(a){return a.cli===nombre;});
   return ex&&!act;
 }
 function _ctoDe(nombre,doc){
@@ -2590,7 +2596,7 @@ function _ctoDe(nombre,doc){
   var tel=(dd&&C['D'+dd]&&C['D'+dd].tel)||(C[nk]&&C[nk].tel)||(window._telExtra&&window._telExtra(nombre))||'';
   var mail=(dd&&C['D'+dd]&&C['D'+dd].email)||(C[nk]&&C[nk].email)||'';
   function barrer(arr){ (arr||[]).forEach(function(x){ if(!x||x.cli!==nombre)return; if(!tel&&x.tel)tel=x.tel; if(!mail&&x.email)mail=x.email; if(!dd&&x.doc)dd=String(x.doc).replace(/\D/g,''); }); }
-  if(!tel||!mail){ barrer(DATA.polizas); barrer(DATA.art); barrer(DATA.retiro); }
+  if(!tel||!mail){ barrer(DATA.polizas); barrer(DATA.art); barrer(DATA.artBajas); barrer(DATA.retiro); }
   if((!tel||!mail)&&dd){ var cd=C['D'+dd]; if(cd){ if(!tel&&cd.tel)tel=cd.tel; if(!mail&&cd.email)mail=cd.email; } }
   return {nombre:nombre,doc:doc||dd||'',tel:tel,mail:mail,ex:_esEx(nombre)};
 }
@@ -2615,6 +2621,7 @@ function _candidatos(texto){ try{
   }
   (DATA.polizas||[]).forEach(function(p){consider(p.cli,p.doc);});
   (DATA.art||[]).forEach(function(a){consider(a.cli,a.doc);});
+  (DATA.artBajas||[]).forEach(function(a){consider(a.cli,a.doc);});
   (DATA.retiro||[]).forEach(function(r){consider(r.cli,r.doc);});
   out.sort(function(a,b){
     if(b.score!==a.score)return b.score-a.score;

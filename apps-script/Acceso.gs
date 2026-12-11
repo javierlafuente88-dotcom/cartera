@@ -36,7 +36,7 @@ var GL_TTL = 43200;
 /* Las hojas que el dashboard necesita leer */
 var GL_TABS = ['CARTERA COMPLETA','SINIESTROS','ART','retiro','Comparativas',
                'RENOVACIONES','VR_FICHAS','VR_CONTACTOS','VR_NOTAS','VR_VENTAS',
-               'VR_PROSPECTOS','VR_ARCHIVOS','VR_EQUIPO','ANULADAS'];
+               'VR_PROSPECTOS','VR_ARCHIVOS','VR_EQUIPO','ANULADAS','ART BAJAS'];
 
 
 /* ---------- 2. La puerta ---------- */
