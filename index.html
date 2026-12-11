@@ -3008,6 +3008,19 @@ window._openMailEditor=_openMailEditor;
    del chat (Renovaciones). */
 function _wireEnvio(el){ if(!el||el._lqWired)return; el._lqWired=1; el.addEventListener('click',function(e){var b=e.target.closest('.lq-presu'); if(b){e.preventDefault();window._nuevoPresupuesto(b.getAttribute('data-cli'),b.getAttribute('data-nro'));return;} var sb=e.target.closest('.ia-sendmail'); if(sb){e.preventDefault();_openMailEditor(sb.getAttribute('data-fid'),sb.getAttribute('data-to'),sb.getAttribute('data-nombre'),sb);return;} var ob=e.target.closest('.ia-otro'); if(ob){e.preventDefault();var cnt=ob.closest('.ia-envio'); if(cnt){var cc={nombre:ob.getAttribute('data-nombre'),tel:ob.getAttribute('data-tel'),mail:ob.getAttribute('data-mail')}; cnt.innerHTML='Enviar a <b>'+_esc(cc.nombre)+'</b>: '+_botonesEnvio(ob.getAttribute('data-fid'),ob.getAttribute('data-link'),cc);} return;} var wb=e.target.closest('.ia-wa'); if(wb){e.preventDefault();_abrirParaElCliente(wb);_openWaEditor(wb.getAttribute('data-fid'),wb.getAttribute('data-tel'),wb.getAttribute('data-nombre'),wb.getAttribute('data-link'),wb);return;}}); }
 window._wireEnvio=_wireEnvio;
+/* Apps Script a veces no contesta el primer pedido (arranque en frio), asi que
+   cada busqueda en Drive se reintenta antes de darla por perdida. */
+async function _driveFind(q){
+  if(!q)return null;
+  for(var i=0;i<3;i++){
+    var r=await bk({action:'driveFind',q:String(q)},25000);
+    if(r&&r.ok)return r;
+    var e=(r&&r.error)||'sin_conexion';
+    if(e!=='sin_conexion'&&e!=='timeout')return r;
+    if(i<2)await new Promise(function(res){setTimeout(res,1500);});
+  }
+  return {ok:false,error:'sin_conexion'};
+}
 window._envioRenov=async function(host,d){
   var c={nombre:_titulo(d.nombre||''),tel:d.tel||'',mail:d.mail||''};
   var venc=d.ven?String(d.ven).split('-').reverse().join('/'):'';
@@ -3015,19 +3028,7 @@ window._envioRenov=async function(host,d){
   var asunto='Renovaci\u00f3n de tu p\u00f3liza'+(d.nro?(' N\u00b0 '+d.nro):'')+' - Grupo Lafuente';
   var cuerpo='Hola '+c.nombre+',\n\nTe recordamos que tu p\u00f3liza de '+det+' vence el '+venc+'.\nQuedamos a disposici\u00f3n para coordinar la renovaci\u00f3n.\n\nSaludos,\nGrupo Lafuente';
   function msgWa(link){ return 'Hola '+c.nombre+', \u00bfc\u00f3mo and\u00e1s? Te recuerdo que tu p\u00f3liza de '+det+' vence el '+venc+'. \u00bfCoordinamos la renovaci\u00f3n?'+(link?(' Te dejo la p\u00f3liza ac\u00e1: '+link):'')+' Cualquier consulta quedo a disposici\u00f3n. Saludos, Grupo Lafuente.'+_igLinea(); }
-  /* Apps Script a veces no contesta el primer pedido (arranque en frio), asi
-     que cada busqueda se reintenta antes de darla por perdida. */
-  async function buscar(q){
-    if(!q)return null;
-    for(var i=0;i<3;i++){
-      var r=await bk({action:'driveFind',q:String(q)},25000);
-      if(r&&r.ok)return r;
-      var e=(r&&r.error)||'sin_conexion';
-      if(e!=='sin_conexion'&&e!=='timeout')return r;
-      if(i<2)await new Promise(function(res){setTimeout(res,1500);});
-    }
-    return {ok:false,error:'sin_conexion'};
-  }
+  var buscar=_driveFind;
   function pintar(f,otros,aviso){
     var cab,bot;
     if(f){
@@ -3123,7 +3124,7 @@ window.iaSend=async function(text){
   // --- pedido de una póliza/archivo: buscar en la carpeta de Drive ---
   if(_pideArchivo(q)){
     wait.innerHTML='<span class="muted">buscando en la carpeta de Drive…</span>';
-    var dr=await bk({action:'driveFind',q:q},25000);
+    var dr=await _driveFind(q);
     if(dr&&dr.ok){
       if(dr.files&&dr.files.length){
         window._ULTBUS={q:q,files:dr.files.slice(0,8),total:dr.count||dr.files.length,ts:Date.now()};
