@@ -432,12 +432,16 @@ function mapRamo(r){var k=String(r||'').trim().toUpperCase();return RAMO[k]||'ot
 async function loadData(){
   try{
     if(USE_BACKEND_DATA) await dsAll(true);
-    const [bs,si,art,ret]=await Promise.all([gvizCsv(1516937969),gviz('SINIESTROS'),gviz('ART').catch(()=>[]),gviz('retiro').catch(()=>[])]);
+    /* ANULADAS: las polizas dadas de baja. Se leen igual que las vigentes para
+       no perder nunca los datos del cliente (telefono, mail, direccion), pero
+       entran marcadas y no suman en ningun total. Si el backend todavia no
+       devuelve esa hoja, llega vacia y el dashboard funciona como siempre. */
+    const [bs,si,art,ret,anu]=await Promise.all([gvizCsv(1516937969),gviz('SINIESTROS'),gviz('ART').catch(()=>[]),gviz('retiro').catch(()=>[]),gviz('ANULADAS').catch(()=>[])]);
     const cmap={};
     const P=[];
     let _contactos={};
     const _tiso=new Date().toISOString().slice(0,10);
-    bs.forEach(b=>{
+    const _filaCartera=(b,_anu)=>{
       const cli=String(b.ASEGURADO||'').trim();
       const comp=String(b.COMPANIA||'').trim().toUpperCase();
       const nro=b.POLIZA!=null?String(b.POLIZA):'';
@@ -446,10 +450,12 @@ async function loadData(){
       const _has=tel||email||dir||loc||cumple||nota;
       if(_has){const rec={tel:tel,email:email,dir:dir,loc:loc,cumple:cumple,nota:nota};const dnum=doc.replace(/\D/g,'');if(dnum&&!_contactos['D'+dnum])_contactos['D'+dnum]=rec;const _nkk='N'+nk(cli);if(cli&&!_contactos[_nkk])_contactos[_nkk]=rec;}
       if(!cli && !comp && !nro) return;
-      if(cli && !cmap[cli]) cmap[cli]={id:cli,ape:cli,nom:'',doc:doc,tipo:'',tel:tel,email:email,dir:dir,loc:loc,nac:cumple,est:'activo'};
+      if(cli && !cmap[cli]) cmap[cli]={id:cli,ape:cli,nom:'',doc:doc,tipo:'',tel:tel,email:email,dir:dir,loc:loc,nac:cumple,est:(_anu?'ex':'activo')};
       const ven=isoG(b.FINDEVIGENCIA);
-      P.push({idc:cli,cli:cli,doc:doc,tipo:'',comp:comp,codigo:String(b.CODIGO||'').trim(),ramo:String(b.SECCION||'').trim(),periodo:String(b.PERIODO||''),nro:nro,ini:isoG(b.INCIOVIGENCIA),ven:ven,pa:num(b.PREMIO),pm:num(b.CUOTAMENSUAL),est:(ven&&ven<_tiso?'vencida':'vigente'),_id:(b.ID!=null?String(b.ID):''),anulada:/anul|baja/i.test(String(b.ESTADO||'')),estRaw:String(b.ABIERTOOCERRADO||''),pat:'',obs:String(b.DESCRIPCION||''),tel:tel,email:email,dir:dir,loc:loc,enviada:String(b.ENVIADA||'').trim().toUpperCase(),fenvio:isoG(b.FECHAENVIO)});
-    });
+      P.push({idc:cli,cli:cli,doc:doc,tipo:'',comp:comp,codigo:String(b.CODIGO||'').trim(),ramo:String(b.SECCION||'').trim(),periodo:String(b.PERIODO||''),nro:nro,ini:isoG(b.INCIOVIGENCIA),ven:ven,pa:num(b.PREMIO),pm:num(b.CUOTAMENSUAL),est:(_anu?'anulada':(ven&&ven<_tiso?'vencida':'vigente')),_id:(b.ID!=null?String(b.ID):''),anulada:(_anu||/anul|baja/i.test(String(b.ESTADO||''))),ex:!!_anu,estRaw:String(b.ABIERTOOCERRADO||''),pat:'',obs:String(b.DESCRIPCION||''),tel:tel,email:email,dir:dir,loc:loc,enviada:String(b.ENVIADA||'').trim().toUpperCase(),fenvio:isoG(b.FECHAENVIO)});
+    };
+    bs.forEach(b=>_filaCartera(b,false));
+    (anu||[]).forEach(b=>_filaCartera(b,true));
     const C=Object.values(cmap);
     const S=si.filter(s=>String(s.ASEGURADO||s.POLIZA||'').trim()!=='').map((s,i)=>{const est=String(s.ESTADO||'').trim().toLowerCase();return {id:'S'+(i+1),fecha:isoG(s.FECHASINIESTRO),nro:s.NSINIESTRO!=null?String(s.NSINIESTRO):'',pol:s.POLIZA!=null?String(s.POLIZA):'',pat:s.PATENTE||'',cli:String(s.ASEGURADO||''),idc:String(s.ASEGURADO||''),comp:String(s.COMPANIA||'').toUpperCase(),tipo:s.TIPO||'',denuncia:isoG(s.FECHADEDENUNCIA),est:est||'sin estado',estRaw:String(s.ESTADO||''),abierto:!/termin/.test(est),obs:String(s.OBSERVACIONES||'')};});
     const A=art.filter(a=>String(a.ASEGURADO||'').trim()!=='').map((a,_ix)=>({_i:_ix,comp:String(a.COMPANIA||'').toUpperCase(),codigo:String(a['CODIGODEPRODUCTOR69743']||'').trim(),cli:String(a.ASEGURADO||''),doc:a.CUITODNI!=null?String(a.CUITODNI):'',sec:String(a.SECCION||'').trim(),contador:String(a.CONTADOR||''),inicio:artMes(a.INICIODEVIGENCIA),iniso:isoG(a.INICIODEVIGENCIA),capitas:a.CAPITAS!=null?String(a.CAPITAS):'',alic:a.ALICUOTA!=null?String(a.ALICUOTA):'',aumento:a.AUMENTO!=null?String(a.AUMENTO):'',mes:String(a.MES||''),deuda:a.DEUDA!=null?String(a.DEUDA):'',scvo:String(a.SCVO||''),contacto:String(a.CONTACTO||''),bajaC:String(a.BAJA||''),recotizar:String(a.RECOTIZAR||'')}));
@@ -571,16 +577,18 @@ function render(){
   rows.forEach(p=>{const nm=clientName(p.idc)||p.idc;if(!_mok(nm,p.doc,p.nro+' '+p.obs))return;const m=_ens(nm,p.doc);m.comps.add(p.comp);m.ramos.add(p.ramo);m.n++;if(p.est==='vigente')m.vig++;const d=diasVenc(p);if(d!=null&&d>=0&&(m.prox==null||d<m.prox))m.prox=d;});
   (DATA.art||[]).forEach(a=>{if(F.comp&&a.comp!==F.comp)return;if(!_mok(a.cli,a.doc,a.sec))return;const m=_ens(a.cli,a.doc);m.comps.add(a.comp);m.ramos.add('ART');m.n++;if(!/baja/i.test(a.sec))m.vig++;});
   (DATA.retiro||[]).forEach(r=>{if(F.comp&&r.comp!==F.comp)return;if(!_mok(r.cli,r.doc,r.plan+' '+r.nro))return;const m=_ens(r.cli,r.doc);m.comps.add(r.comp);m.ramos.add('RETIRO');m.n++;m.vig++;});
+  // Los que se dieron de baja siguen en la lista, marcados, sin sumar coberturas vigentes.
+  (DATA.polizas||[]).filter(p=>p.ex).forEach(p=>{const nm=clientName(p.idc)||p.idc;if(F.comp&&p.comp!==F.comp)return;if(!_mok(nm,p.doc,p.nro+' '+p.obs))return;const m=_ens(nm,p.doc);m.ex=(m.ex||0)+1;if(!m.n){m.comps.add(p.comp);m.ramos.add(p.ramo);}});
   window._M=M;
   const cli=Object.values(M).sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es',{sensitivity:'base'}));
   setHead('tc',['Cliente','DNI/CUIT','Compañías','Coberturas','Ramos / productos','Próx. venc.','Estado'],['','','','num','','num','']);
   document.getElementById('tc').querySelector('tbody').innerHTML=cli.map(c=>{
     const ed='';
     return `<tr class="clk" data-id="${c.key}"><td>${c.nombre||'—'}${ed}</td><td>${c.doc||'—'}</td>
-    <td>${[...c.comps].map(x=>`<span class="tag">${x}</span>`).join(' ')}</td><td class="num">${c.n}</td>
+    <td>${[...c.comps].map(x=>`<span class="tag">${x}</span>`).join(' ')}</td><td class="num">${c.n}${c.ex?`<span class="muted" style="font-size:11px"> +${c.ex} baja</span>`:''}</td>
     <td>${[...c.ramos].map(r=>`<span class="tag">${r}</span>`).join(' ')}</td>
     <td class="num">${c.prox==null?'<span class="muted">—</span>':c.prox+'d'}</td>
-    <td>${c.vig>0?'<span class="badge b-g">activo</span>':'<span class="badge b-r">inactivo</span>'}</td></tr>`;}).join('')||'<tr><td colspan="7" class="muted" style="padding:20px;text-align:center">Sin resultados</td></tr>';
+    <td>${c.vig>0?'<span class="badge b-g">activo</span>':(c.ex?'<span class="badge b-y">ex cliente</span>':'<span class="badge b-r">inactivo</span>')}</td></tr>`;}).join('')||'<tr><td colspan="7" class="muted" style="padding:20px;text-align:center">Sin resultados</td></tr>';
 
   const _fenv=(document.getElementById('fenv')||{}).value||'';
   let _tprows=rows;
@@ -629,7 +637,10 @@ function renderDetail(id){
   const _nd=s=>String(s||'').replace(/\D/g,''); const _nn=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9]/g,'');
   if(!window._n2d){window._n2d={};[...POL,...(DATA.art||[]),...(DATA.retiro||[])].forEach(x=>{const d=_nd(x.doc),n=_nn(x.cli||x.idc);if(d&&n&&!window._n2d[n])window._n2d[n]=d;});}
   const _uk=(name,doc)=>{let d=_nd(doc);if(!d){const n=_nn(name);if(window._n2d[n])d=window._n2d[n];}return d?('D'+d):('N'+_nn(name));};
-  const pols=POL.filter(p=>_uk(clientName(p.idc)||p.idc,p.doc)===id);
+  // La ficha muestra tambien las dadas de baja: salen con estado "anulada" y no
+  // cuentan en la cuota ni en el estado activo/inactivo.
+  const pols=POL.filter(p=>_uk(clientName(p.idc)||p.idc,p.doc)===id)
+    .concat((DATA.polizas||[]).filter(p=>p.ex&&_uk(clientName(p.idc)||p.idc,p.doc)===id));
   const artC=(DATA.art||[]).filter(a=>_uk(a.cli,a.doc)===id);
   const retC=(DATA.retiro||[]).filter(r=>_uk(r.cli,r.doc)===id);
   const sinC=(SIN||[]).filter(s=>_uk(s.cli,'')===id);
