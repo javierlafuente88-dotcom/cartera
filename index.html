@@ -861,6 +861,28 @@ const POLFIELDS=[
 ];
 let polMode='edit', polOrigNro='', polOrigId='', polOrigDoc='', polOrigCli='', polOrigRamo='', polOrigDesc='', polOrigPremio='', polOrigFin='';
 function _dl(id,arr){return '<datalist id="'+id+'">'+arr.map(x=>'<option value="'+String(x).replace(/"/g,'&quot;')+'"></option>').join('')+'</datalist>';}
+/* Todos los clientes que alguna vez pasaron por la cartera, con su contacto:
+   tambien los que hoy no tienen nada vigente (polizas anuladas, ART de baja).
+   Asi al cargar una poliza nueva no hay que tipear de nuevo datos que ya estan. */
+function _fichaCli(){
+  const M={};
+  const ver=(x,esEx)=>{
+    const nom=String((x&&x.cli)||'').trim(); if(!nom)return;
+    const k=nom.toUpperCase();
+    const m=M[k]||(M[k]={nombre:nom,doc:'',tel:'',mail:'',act:0,ex:0});
+    if(esEx)m.ex++; else {m.act++;m.nombre=nom;}
+    if(!m.doc&&x.doc)m.doc=String(x.doc).trim();
+    if(!m.tel&&x.tel)m.tel=String(x.tel).trim();
+    if(!m.mail&&x.email)m.mail=String(x.email).trim();
+  };
+  (DATA.polizas||[]).forEach(x=>ver(x,!!x.ex));
+  (DATA.art||[]).forEach(x=>ver(x,false));
+  (DATA.artBajas||[]).forEach(x=>ver(x,true));
+  (DATA.retiro||[]).forEach(x=>ver(x,false));
+  const C=(DATA&&DATA.contactos)||{};   // VR_CONTACTOS manda sobre las filas viejas
+  Object.keys(M).forEach(k=>{const m=M[k];const d=m.doc?String(m.doc).replace(/\D/g,''):'';const c=d&&C['D'+d];if(c){if(c.tel)m.tel=c.tel;if(c.email)m.mail=c.email;}});
+  return M;
+}
 function openPol(mode,p){
   polMode=mode; polOrigNro=(p&&p.nro)||''; polOrigId=(p&&p._id)||''; polOrigDoc=(p&&p.doc)||''; polOrigCli=(p&&p.cli)||''; polOrigRamo=(p&&p.ramo)||''; polOrigDesc=(p&&p.obs)||''; polOrigPremio=(p&&p.pa!=null?p.pa:''); polOrigFin=(p&&p.ven)||'';
   const v=p?{'Asegurado':p.cli||'','Cuit o Dni':p.doc||'','Compañia':p.comp||'','Codigo':p.codigo||'','Seccion':p.ramo||'','Periodo':p.periodo||'','Poliza':p.nro||'','Incio vigencia':p.ini||'','Fin de Vigencia':p.ven||'','Premio':(p.pa!=null?p.pa:''),'Cuota mensual':(p.pm!=null?p.pm:''),'Descripcion':p.obs||'','Telefono':(p.tel||(typeof _telOf==='function'?_telOf(p):'')||''),'Mail':(p.email||(function(){try{var C=(DATA&&DATA.contactos)||{};var dd=p.doc?String(p.doc).replace(/\D/g,''):'';var k='N'+_nnG(p.cli||'').replace(/ /g,'');return (dd&&C['D'+dd]&&C['D'+dd].email)||(C[k]&&C[k].email)||'';}catch(e){return '';}})()||'')}:{};
@@ -876,12 +898,33 @@ function openPol(mode,p){
     else{inp='<input data-pf="'+fl.k+'"'+(fl.t==='num'?' inputmode="decimal"':'')+' value="'+val+'">';}
     html+='<div><label>'+fl.l+'</label>'+inp+'</div>';
   });
-  const asegList=[...new Set(POL.map(x=>x.cli).filter(Boolean))].sort();
+  const _fich=_fichaCli();
+  const asegList=Object.keys(_fich).map(k=>_fich[k].nombre).sort();
   html+=_dl('dlAseg',asegList)+_dl('dlComp',comps)+_dl('dlRamo',ramos);
   document.getElementById('polForm').innerHTML='<div id="polPdfBox" style="grid-column:1/-1;margin:0 0 8px;padding:8px 10px;border:1px dashed #3a4a6a;border-radius:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="polPdfBtn">📄 Adjuntar PDF y autocompletar</button><input type="file" id="polPdfInp" accept="application/pdf" style="display:none"><span id="polPdfStatus" class="muted" style="font-size:13px"></span></div>'+html;
   (function(){var _b=document.getElementById('polPdfBtn'),_i=document.getElementById('polPdfInp'),_s=document.getElementById('polPdfStatus');if(_b&&_i){_b.addEventListener('click',function(){_i.value='';_i.click();});_i.addEventListener('change',async function(){var f=_i.files&&_i.files[0];if(!f)return;if(_s)_s.textContent='Leyendo PDF…';var stEl={set textContent(v){if(_s)_s.textContent=v;}};try{if(!window.PDFIMP){if(_s)_s.textContent='Módulo PDF no disponible';return;}await window.PDFIMP.handleFile(f,stEl);}catch(e){if(_s)_s.textContent='No se pudo leer el PDF';}});}})();
   const _a=document.querySelector('#polForm [data-pf=\'Asegurado\']'), _d=document.querySelector('#polForm [data-pf=\'Cuit o Dni\']');
-  if(_a&&_d){const m={};POL.forEach(x=>{const k=(x.cli||'').trim().toUpperCase();if(k&&!m[k]&&x.doc)m[k]=x.doc;});_a.addEventListener('change',()=>{const k=_a.value.trim().toUpperCase();if(m[k]&&!_d.value.trim())_d.value=m[k];});}
+  const _t=document.querySelector('#polForm [data-pf=\'Telefono\']'), _m=document.querySelector('#polForm [data-pf=\'Mail\']');
+  if(_a){
+    const traer=()=>{
+      const f=_fich[_a.value.trim().toUpperCase()]; if(!f)return;
+      _a.value=f.nombre;                                  // respeta como esta escrito en la planilla
+      if(_d&&!_d.value.trim()&&f.doc)_d.value=f.doc;      // nunca pisa lo que ya tipeaste
+      if(_t&&!_t.value.trim()&&f.tel)_t.value=f.tel;
+      if(_m&&!_m.value.trim()&&f.mail)_m.value=f.mail;
+      const av=document.getElementById('polMsg');
+      if(av){
+        av.innerHTML='';
+        const sp=document.createElement('span');
+        sp.textContent=f.act?('Datos traidos de la ficha de '+f.nombre+'.')
+                            :(f.nombre+' no tiene nada vigente (ex cliente). Te traje sus datos igual.');
+        sp.style.color=f.act?'#9fb0cc':'#ffcf7a';
+        av.appendChild(sp);
+      }
+    };
+    _a.addEventListener('change',traer);
+    _a.addEventListener('input',()=>{ if(_fich[_a.value.trim().toUpperCase()])traer(); });
+  }
   document.getElementById('polMsg').textContent='';
   const ov=document.getElementById('polOverlay');ov.classList.remove('hidden');ov.style.display='flex';
 }
