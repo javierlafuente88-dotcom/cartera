@@ -3005,31 +3005,66 @@ window._openMailEditor=_openMailEditor;
    Si el PDF no esta, igual se puede avisar: por WhatsApp sin link, y por
    mail con un mailto (el backend solo sabe mandar adjuntando el archivo). */
 window._envioRenov=async function(host,d){
-  try{
-    host.innerHTML='<span class="muted" style="font-size:12px">Buscando la p\u00f3liza en la carpeta de Drive\u2026</span>';
-    var c={nombre:_titulo(d.nombre||''),tel:d.tel||'',mail:d.mail||''};
-    var venc=d.ven?String(d.ven).split('-').reverse().join('/'):'';
-    var det=(d.comp||'')+(d.ramo?' ('+d.ramo+')':'')+(d.nro?' N\u00b0 '+d.nro:'');
-    var asunto='Renovaci\u00f3n de tu p\u00f3liza'+(d.nro?(' N\u00b0 '+d.nro):'')+' - Grupo Lafuente';
-    var cuerpo='Hola '+c.nombre+',\n\nTe recordamos que tu p\u00f3liza de '+det+' vence el '+venc+'.\nQuedamos a disposici\u00f3n para coordinar la renovaci\u00f3n.\n\nSaludos,\nGrupo Lafuente';
-    var msgWa=function(link){ return 'Hola '+c.nombre+', \u00bfc\u00f3mo and\u00e1s? Te recuerdo que tu p\u00f3liza de '+det+' vence el '+venc+'. \u00bfCoordinamos la renovaci\u00f3n?'+(link?(' Te dejo la p\u00f3liza ac\u00e1: '+link):'')+' Cualquier consulta quedo a disposici\u00f3n. Saludos, Grupo Lafuente.'+_igLinea(); };
-    if(!BK_OK) await bk({action:'ping'});
-    var r=null;
-    if(d.nro) r=await bk({action:'driveFind',q:String(d.nro)},25000);
-    if(!(r&&r.ok&&r.files&&r.files.length) && d.nombre) r=await bk({action:'driveFind',q:String(d.nombre)},25000);
-    var f=(r&&r.ok&&r.files&&r.files.length)?r.files[0]:null;
-    var cab, bot;
+  var c={nombre:_titulo(d.nombre||''),tel:d.tel||'',mail:d.mail||''};
+  var venc=d.ven?String(d.ven).split('-').reverse().join('/'):'';
+  var det=(d.comp||'')+(d.ramo?' ('+d.ramo+')':'')+(d.nro?' N\u00b0 '+d.nro:'');
+  var asunto='Renovaci\u00f3n de tu p\u00f3liza'+(d.nro?(' N\u00b0 '+d.nro):'')+' - Grupo Lafuente';
+  var cuerpo='Hola '+c.nombre+',\n\nTe recordamos que tu p\u00f3liza de '+det+' vence el '+venc+'.\nQuedamos a disposici\u00f3n para coordinar la renovaci\u00f3n.\n\nSaludos,\nGrupo Lafuente';
+  function msgWa(link){ return 'Hola '+c.nombre+', \u00bfc\u00f3mo and\u00e1s? Te recuerdo que tu p\u00f3liza de '+det+' vence el '+venc+'. \u00bfCoordinamos la renovaci\u00f3n?'+(link?(' Te dejo la p\u00f3liza ac\u00e1: '+link):'')+' Cualquier consulta quedo a disposici\u00f3n. Saludos, Grupo Lafuente.'+_igLinea(); }
+  /* Apps Script a veces no contesta el primer pedido (arranque en frio), asi
+     que cada busqueda se reintenta antes de darla por perdida. */
+  async function buscar(q){
+    if(!q)return null;
+    for(var i=0;i<3;i++){
+      var r=await bk({action:'driveFind',q:String(q)},25000);
+      if(r&&r.ok)return r;
+      var e=(r&&r.error)||'sin_conexion';
+      if(e!=='sin_conexion'&&e!=='timeout')return r;
+      if(i<2)await new Promise(function(res){setTimeout(res,1500);});
+    }
+    return {ok:false,error:'sin_conexion'};
+  }
+  function pintar(f,otros,aviso){
+    var cab,bot;
     if(f){
       cab='\ud83d\udcc4 <a href="'+_a(f.url||'')+'" target="_blank" rel="noopener" style="color:#9ec1ff;font-size:12.5px">'+_esc(f.name||'la p\u00f3liza')+'</a>';
       bot=_botonesEnvio(f.id,f.url,c,{msg:msgWa(_linkPoliza(f.id,f.url)),subject:asunto,body:cuerpo});
     } else {
-      cab=(r&&r.ok)?'<span style="color:#ffcf7a;font-size:12.5px">No encontr\u00e9 el PDF en la carpeta de Drive. Pod\u00e9s avisarle igual.</span>'
-                   :'<span style="color:#ff8585;font-size:12.5px">No pude buscar en Drive ('+_esc((r&&r.error)||'sin conexi\u00f3n')+'). Pod\u00e9s avisarle igual.</span>';
+      cab='<span style="color:'+(aviso==='error'?'#ff8585':'#ffcf7a')+';font-size:12.5px">'+(aviso==='error'
+        ?'No pude buscar en Drive. Pod\u00e9s avisarle igual.'
+        :'No encontr\u00e9 el PDF en la carpeta de Drive. Pod\u00e9s avisarle igual.')+'</span>';
       bot=_botonesEnvio('','',{nombre:c.nombre,tel:c.tel,mail:''},{msg:msgWa('')});
       if(c.mail) bot+=' <a href="mailto:'+_a(c.mail)+'?subject='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo)+'" style="display:inline-block;background:#2f5fd0;color:#fff;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;text-decoration:none">\u2709 Mail sin adjunto</a>';
     }
     if(!bot) bot='<span class="muted" style="font-size:12px">Este cliente no tiene tel\u00e9fono ni mail cargado.</span>';
-    host.innerHTML='<div class="ia-envio" style="display:flex;flex-wrap:wrap;gap:9px;align-items:center">'+cab+' '+bot+'</div>';
+    var html='<div class="ia-envio" style="display:flex;flex-wrap:wrap;gap:9px;align-items:center">'+cab+' '+bot+'</div>';
+    if(otros&&otros.length){
+      html+='<div style="margin-top:7px;font-size:11.5px;color:#8a94a4">\u00bfEs otro archivo? '+otros.map(function(o,i){
+        return '<a href="#" class="rnv-otro" data-i="'+i+'" style="color:#9ec1ff;margin-right:9px">'+_esc(o.name)+'</a>';}).join('')+'</div>';
+    }
+    host.innerHTML=html;
+    [].forEach.call(host.querySelectorAll('.rnv-otro'),function(a){
+      a.onclick=function(ev){ ev.preventDefault();
+        var el=otros[+a.getAttribute('data-i')], resto=otros.filter(function(x){return x!==el;});
+        if(f)resto=resto.concat([f]);
+        pintar(el,resto,aviso); };
+    });
+  }
+  try{
+    host.innerHTML='<span class="muted" style="font-size:12px">Buscando la p\u00f3liza en la carpeta de Drive\u2026</span>';
+    if(!BK_OK) await bk({action:'ping'});
+    /* De lo mas preciso a lo mas amplio: numero de poliza, nombre completo y
+       por ultimo el apellido solo, que es como suelen estar los archivos. */
+    var ape=String(d.nombre||'').trim().split(/[\s,]+/)[0]||'';
+    var r=null, hubo=false;
+    var intentos=[d.nro,d.nombre,(ape&&ape!==String(d.nombre||'').trim())?ape:''];
+    for(var i=0;i<intentos.length;i++){
+      if(!intentos[i])continue;
+      r=await buscar(intentos[i]);
+      if(r&&r.ok){ hubo=true; if(r.files&&r.files.length)break; }
+    }
+    var fs=(r&&r.ok&&r.files)?r.files:[];
+    pintar(fs[0]||null, fs.slice(1,5), hubo?'':'error');
   }catch(e){ host.innerHTML='<span style="color:#ff8585;font-size:12.5px">Algo fall\u00f3 al preparar el env\u00edo.</span>'; }
 };
 /* Reconocer lo que pide aunque lo escriba corto, con faltas o sin acentos. */
