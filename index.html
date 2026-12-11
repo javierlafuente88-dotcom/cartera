@@ -916,7 +916,7 @@ function openPol(mode,p){
       if(av){
         av.innerHTML='';
         const sp=document.createElement('span');
-        sp.textContent=f.act?('Datos traidos de la ficha de '+f.nombre+'.')
+        sp.textContent=f.act?('Datos traídos de la ficha de '+f.nombre+'.')
                             :(f.nombre+' no tiene nada vigente (ex cliente). Te traje sus datos igual.');
         sp.style.color=f.act?'#9fb0cc':'#ffcf7a';
         av.appendChild(sp);
