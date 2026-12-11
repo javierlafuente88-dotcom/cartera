@@ -908,7 +908,7 @@ function openPol(mode,p){
   if(_a){
     const traer=()=>{
       const f=_fich[_a.value.trim().toUpperCase()]; if(!f)return;
-      _a.value=f.nombre;                                  // respeta como esta escrito en la planilla
+      if(_a.value!==f.nombre)_a.value=f.nombre;           // respeta como esta escrito en la planilla
       if(_d&&!_d.value.trim()&&f.doc)_d.value=f.doc;      // nunca pisa lo que ya tipeaste
       if(_t&&!_t.value.trim()&&f.tel)_t.value=f.tel;
       if(_m&&!_m.value.trim()&&f.mail)_m.value=f.mail;
@@ -1052,11 +1052,17 @@ const SINFIELDS=[
 ];
 let sinOrigNro='', sinOrigId='', sinMode='edit';
 function _sinEst(s){const e=(s.estRaw||s.est||'').toUpperCase();if(/TERMIN/.test(e))return 'TERMINADO';if(/PROCES/.test(e))return 'EN PROCESO';return s.estRaw||'';}
+/* Todas las polizas de un cliente, incluidas las anuladas: un siniestro puede
+   denunciarse sobre una poliza que despues se dio de baja. */
+function _polsDeCli(aseg){
+  const a=(aseg||'').trim().toUpperCase(); if(!a)return [];
+  const mismo=p=>(p.cli||'').trim().toUpperCase()===a;
+  return POL.filter(mismo).concat((DATA.polizas||[]).filter(p=>p.ex&&mismo(p)));
+}
 function _sinPolsDL(aseg){
-  const a=(aseg||'').trim().toUpperCase();
-  const pols=POL.filter(p=>(p.cli||'').trim().toUpperCase()===a);
+  const pols=_polsDeCli(aseg);
   const dl=document.getElementById('dlPolSin');
-  if(dl)dl.innerHTML=pols.map(p=>'<option value="'+String(p.nro||'').replace(/"/g,'&quot;')+'">'+(p.comp||'')+(p.ramo?' · '+p.ramo:'')+'</option>').join('');
+  if(dl)dl.innerHTML=pols.map(p=>'<option value="'+String(p.nro||'').replace(/"/g,'&quot;')+'">'+(p.comp||'')+(p.ramo?' · '+p.ramo:'')+(p.ex?' · dada de baja':'')+'</option>').join('');
   return pols;
 }
 function _sinToIso(x){ var m=String(x||'').match(/(\d{2})[\/-](\d{2})[\/-](\d{4})/); return m?m[3]+'-'+m[2]+'-'+m[1]:''; }
@@ -1122,7 +1128,8 @@ function openSin(s){
     else{inp='<input data-sf="'+fl.k+'" value="'+val+'">';}
     html+='<div'+(fl.t==='textarea'?' style="grid-column:1/-1"':'')+'><label>'+fl.l+'</label>'+inp+'</div>';
   });
-  const asegList=[...new Set(POL.map(x=>x.cli).filter(Boolean))].sort();
+  const _fichS=_fichaCli();
+  const asegList=Object.keys(_fichS).map(k=>_fichS[k].nombre).sort();
   html+=_dl('dlAseg',asegList)+_dl('dlComp',comps)+'<datalist id="dlPolSin"></datalist>';
   html='<div style="grid-column:1/-1;margin:0 0 8px;padding:8px 10px;border:1px dashed #3a4a6a;border-radius:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="sinPdfBtn">📄 Adjuntar PDF y autocompletar</button><input type="file" id="sinPdfInp" accept="application/pdf" style="display:none"><span id="sinPdfStatus" class="muted" style="font-size:13px"></span></div>'+html;
   document.getElementById('sinForm').innerHTML=html;
@@ -1132,10 +1139,25 @@ function openSin(s){
   const pEl=document.querySelector('#sinForm [data-sf="POLIZA"]');
   const cEl=document.querySelector('#sinForm [data-sf="COMPAÑIA"]');
   _sinPolsDL(aEl?aEl.value:'');
-  if(aEl)aEl.addEventListener('input',()=>{_sinPolsDL(aEl.value);});
+  const _avisoSin=()=>{
+    const f=_fichS[(aEl?aEl.value:'').trim().toUpperCase()]; if(!f)return;
+    if(aEl.value!==f.nombre)aEl.value=f.nombre;           // respeta como esta escrito en la planilla
+    const av=document.getElementById('sinMsg'); if(!av)return;
+    av.innerHTML='';
+    const sp=document.createElement('span');
+    sp.textContent=f.act?('Cliente encontrado: '+f.nombre+'.')
+                        :(f.nombre+' no tiene nada vigente (ex cliente). Te dejo igual sus pólizas dadas de baja.');
+    sp.style.color=f.act?'#9fb0cc':'#ffcf7a';
+    av.appendChild(sp);
+  };
+  if(aEl){
+    aEl.addEventListener('input',()=>{_sinPolsDL(aEl.value); if(_fichS[aEl.value.trim().toUpperCase()])_avisoSin();});
+    aEl.addEventListener('change',()=>{_avisoSin(); _sinPolsDL(aEl.value);});
+  }
   if(pEl)pEl.addEventListener('change',()=>{
     const a=(aEl?aEl.value:'').trim().toUpperCase();
-    const pol=POL.find(p=>String(p.nro)===String(pEl.value)&&(p.cli||'').trim().toUpperCase()===a)||POL.find(p=>String(p.nro)===String(pEl.value));
+    const TODAS=(DATA.polizas&&DATA.polizas.length)?DATA.polizas:POL;
+    const pol=TODAS.find(p=>String(p.nro)===String(pEl.value)&&(p.cli||'').trim().toUpperCase()===a)||TODAS.find(p=>String(p.nro)===String(pEl.value));
     if(pol){ if(cEl&&!cEl.value)cEl.value=(pol.comp||''); if(aEl&&!aEl.value)aEl.value=(pol.cli||''); }
   });
   const ov=document.getElementById('sinOverlay');ov.classList.remove('hidden');ov.style.display='flex';
