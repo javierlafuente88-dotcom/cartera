@@ -2508,7 +2508,7 @@ function iaCtx(msg){
     var cand=_candidatos(msg).slice(0,5);
     if(cand.length){
       L.push('Clientes de la cartera que coinciden con lo que escribio (ojo: puede haber varios con el mismo apellido):');
-      cand.forEach(function(c){ L.push('- '+c.nombre+(c.doc?(' | doc '+c.doc):'')+' | tel '+(c.tel||'NO CARGADO')+' | mail '+(c.mail||'NO CARGADO')); });
+      cand.forEach(function(c){ L.push('- '+c.nombre+(c.doc?(' | doc '+c.doc):'')+' | tel '+(c.tel||'NO CARGADO')+' | mail '+(c.mail||'NO CARGADO')+(c.ex?' | EX CLIENTE: todas sus polizas estan dadas de baja, seguimos guardando sus datos para poder recuperarlo':'')); });
     }
   }catch(e){}
   var out=L.join('\n');
@@ -2575,6 +2575,14 @@ function _a(s){ return _esc(s).replace(/"/g,'&quot;'); }
    (contactos, polizas, ART, retiro) y deja primero al que SI se puede contactar.
    Y cuando el archivo trae el numero de poliza en el nombre, eso manda: ese
    numero identifica al cliente exacto. */
+/* Un cliente es "ex" cuando todo lo que tiene esta dado de baja. Sirve para que
+   el asistente no lo presente como si siguiera siendo cliente. */
+function _esEx(nombre){
+  var act=false, ex=false;
+  (DATA.polizas||[]).forEach(function(p){ if(p.cli!==nombre)return; if(p.ex)ex=true; else act=true; });
+  if(!act) act=(DATA.art||[]).some(function(a){return a.cli===nombre;})||(DATA.retiro||[]).some(function(r){return r.cli===nombre;});
+  return ex&&!act;
+}
 function _ctoDe(nombre,doc){
   var C=(DATA&&DATA.contactos)||{};
   var dd=doc?String(doc).replace(/\D/g,''):'';
@@ -2584,7 +2592,7 @@ function _ctoDe(nombre,doc){
   function barrer(arr){ (arr||[]).forEach(function(x){ if(!x||x.cli!==nombre)return; if(!tel&&x.tel)tel=x.tel; if(!mail&&x.email)mail=x.email; if(!dd&&x.doc)dd=String(x.doc).replace(/\D/g,''); }); }
   if(!tel||!mail){ barrer(DATA.polizas); barrer(DATA.art); barrer(DATA.retiro); }
   if((!tel||!mail)&&dd){ var cd=C['D'+dd]; if(cd){ if(!tel&&cd.tel)tel=cd.tel; if(!mail&&cd.email)mail=cd.email; } }
-  return {nombre:nombre,doc:doc||dd||'',tel:tel,mail:mail};
+  return {nombre:nombre,doc:doc||dd||'',tel:tel,mail:mail,ex:_esEx(nombre)};
 }
 function _candidatos(texto){ try{
   var terms=_nnG(texto).split(/\s+/).filter(function(t){return t.length>=3 && !_STOPQ[t] && !/^\d+$/.test(t);});
