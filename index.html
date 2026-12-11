@@ -506,8 +506,15 @@ function clientName(id){const c=CLI[id];if(!c)return '';return (c.ape+(c.nom?' '
 function contactOf(p){var c=(DATA&&DATA.contactos)||{};var d=p&&p.doc?String(p.doc).replace(/\D/g,''):'';var byd=d?c['D'+d]:null;var byn=c['N'+nk(clientName(p.idc)||p.idc||'')];return byd||byn||{};}
 function polTel(p){return (p&&p.tel)||(p&&CLI[p.idc]&&CLI[p.idc].tel)||contactOf(p).tel||(window._telExtra&&window._telExtra(clientName(p.idc)||p.idc))||'';}
 function polMail(p){return (p&&p.email)||(p&&CLI[p.idc]&&CLI[p.idc].email)||contactOf(p).email||'';}
-function waRenov(p){var t=polTel(p);if(!t)return '<span class="muted" style="font-size:11px">sin tel.</span>';var ph=String(t).replace(/\D/g,'');if(!ph)return '<span class="muted" style="font-size:11px">sin tel.</span>';if(ph.indexOf('54')!==0)ph='549'+ph.replace(/^0/,'');var full=clientName(p.idc)||'';var nm=full.split(' ')[0]||full;var msg='Hola '+nm+', te recordamos que tu póliza de '+(p.comp||'')+' '+(p.ramo?('('+p.ramo+') '):'')+(p.nro?('N° '+p.nro+' '):'')+'vence el '+dmy(p.ven)+'. ¿Coordinamos la renovación? Saludos, Grupo Lafuente.';return '<a class="btn" style="text-decoration:none;padding:2px 8px;font-size:12px;background:#25d366;border-color:#1eb457;color:#04310f" href="https://wa.me/'+ph+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a>';}
 
+/* El boton de Renovaciones ya no abre WhatsApp de una: despliega un panel que
+   busca la poliza en Drive y deja el mensaje editable, por WhatsApp o por mail. */
+function _atr(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function waRenov(p){
+  var t=polTel(p), m=polMail(p);
+  if(!t&&!m) return '<span class="muted" style="font-size:11px">sin tel. ni mail</span>';
+  return '<button class="rnv-env" data-nro="'+_atr(p.nro)+'" data-nombre="'+_atr(clientName(p.idc)||p.cli||'')+'" data-tel="'+_atr(t)+'" data-mail="'+_atr(m)+'" data-comp="'+_atr(p.comp)+'" data-ramo="'+_atr(p.ramo)+'" data-ven="'+_atr(p.ven)+'" style="background:#25d366;border:1px solid #1eb457;color:#04310f;border-radius:7px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer">Enviar</button>';
+}
 const fmt = n => n==null||n===''?'—':'$'+Math.round(n).toLocaleString('es-AR');
 const today = new Date(); today.setHours(0,0,0,0);
 const dmy = s => s? s.split('-').reverse().join('/') : '—';
@@ -1500,6 +1507,20 @@ function renderRenov(){
   }).join('');
   tbl.innerHTML=head+'<tbody>'+(shown.length?body:'<tr><td colspan="7" class="muted" style="padding:16px">No hay pólizas en este rango con ese estado.</td></tr>')+'</tbody>';
   tbl.querySelectorAll('.renovSel').forEach(function(s){ s.onchange=function(){ setRenovEstado(this.dataset.nro,this.value); }; });
+  if(!tbl._envWired){ tbl._envWired=1; tbl.addEventListener('click',function(e){
+    var b=e.target.closest('.rnv-env'); if(!b)return;
+    e.preventDefault(); e.stopPropagation();
+    var tr=b.closest('tr'); if(!tr)return;
+    var sig=tr.nextElementSibling;
+    if(sig&&sig.className==='rnv-panel'){ sig.remove(); b.textContent='Enviar'; return; }
+    var fila=document.createElement('tr'); fila.className='rnv-panel';
+    var td=document.createElement('td'); td.colSpan=7; td.style.cssText='background:#0b1225;padding:10px 12px';
+    fila.appendChild(td); tr.parentNode.insertBefore(fila,tr.nextSibling);
+    b.textContent='Cerrar';
+    if(window._wireEnvio)window._wireEnvio(td);
+    if(window._envioRenov)window._envioRenov(td,{nro:b.dataset.nro,nombre:b.dataset.nombre,tel:b.dataset.tel,mail:b.dataset.mail,comp:b.dataset.comp,ramo:b.dataset.ramo,ven:b.dataset.ven});
+    else td.innerHTML='<span class="muted">Recarg\u00e1 el dashboard (Ctrl+Shift+R).</span>';
+  }); }
   var wEl=document.getElementById('renovWin'); if(wEl&&!wEl._wired){wEl._wired=1;wEl.addEventListener('change',renderRenov);}
   var fEl=document.getElementById('renovFilt'); if(fEl&&!fEl._wired){fEl._wired=1;fEl.addEventListener('change',renderRenov);}
 }
@@ -2743,10 +2764,13 @@ function _linkPoliza(fid,url){ var id=String(fid||''); return /^[A-Za-z0-9_-]{15
 /* ===== Los archivos encontrados, con sus botones de envio =====
    Se arma aparte para poder volver a mostrarlo cuando Javier dice "mandaselo
    por wsp" despues, sin tener que buscar de nuevo en Drive. */
-function _botonesEnvio(fid,url,c){
+function _txtAttr(x,k){ return (x&&x[k])?(' data-'+k+'="'+_a(String(x[k]))+'"'):''; }
+function _botonesEnvio(fid,url,c,extra){
+  /* extra={msg,subject,body}: textos por defecto distintos a los de siempre */
+  var EX=_txtAttr(extra,'msg')+_txtAttr(extra,'subject')+_txtAttr(extra,'body');
   var out='';
-  if(c.tel) out+='<button class="ia-wa" data-fid="'+_a(String(fid||''))+'" data-tel="'+_a(String(c.tel||''))+'" data-nombre="'+_a(_titulo(c.nombre))+'" data-link="'+_a(String(url||''))+'" style="display:inline-block;background:#25d366;color:#04310f;border:0;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;cursor:pointer;margin:3px 3px 0 0">📱 WhatsApp</button>';
-  if(c.mail) out+='<button class="ia-sendmail" data-fid="'+_a(String(fid||''))+'" data-to="'+_a(String(c.mail||''))+'" data-nombre="'+_a(_titulo(c.nombre))+'" style="display:inline-block;background:#2f5fd0;color:#fff;border:0;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;cursor:pointer;margin:3px 3px 0 0">✉️ Enviar por email</button>';
+  if(c.tel) out+='<button class="ia-wa"'+EX+' data-fid="'+_a(String(fid||''))+'" data-tel="'+_a(String(c.tel||''))+'" data-nombre="'+_a(_titulo(c.nombre))+'" data-link="'+_a(String(url||''))+'" style="display:inline-block;background:#25d366;color:#04310f;border:0;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;cursor:pointer;margin:3px 3px 0 0">📱 WhatsApp</button>';
+  if(c.mail) out+='<button class="ia-sendmail"'+EX+' data-fid="'+_a(String(fid||''))+'" data-to="'+_a(String(c.mail||''))+'" data-nombre="'+_a(_titulo(c.nombre))+'" style="display:inline-block;background:#2f5fd0;color:#fff;border:0;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;cursor:pointer;margin:3px 3px 0 0">✉️ Enviar por email</button>';
   return out;
 }
 function _renderArchivos(files,q,total){
@@ -2783,7 +2807,7 @@ function _openWaEditor(fid,tel,nombre,link,btn){
     var ph=_waTel(tel);
     if(!ph){ alert('Ese cliente no tiene teléfono cargado.'); return; }
     if(btn._editorOpen)return; btn._editorOpen=1;
-    var msg=_waMsgDef(nombre,_linkPoliza(fid,link));
+    var msg=(btn&&btn.getAttribute&&btn.getAttribute('data-msg'))||_waMsgDef(nombre,_linkPoliza(fid,link));
     var wrap=document.createElement('div');
     wrap.style.cssText='margin-top:8px;padding:11px;background:#0e1830;border:1px solid #2c416e;border-radius:10px';
     wrap.innerHTML=
@@ -2943,8 +2967,9 @@ function _openMailEditor(fid,to,nombre,btn){
   try{
     if(!fid){ alert('No tengo el id del archivo. Actualizá el dashboard (Ctrl+Shift+R).'); return; }
     if(btn._editorOpen)return; btn._editorOpen=1;
-    var subject='Tu póliza - Grupo Lafuente';
-    var body='Hola '+nombre+',\n\nTe adjuntamos tu póliza en este correo. Cualquier consulta quedamos a disposición.\n\nSaludos,\nGrupo Lafuente';
+    var _ga=function(k){ return (btn&&btn.getAttribute&&btn.getAttribute(k))||''; };
+    var subject=_ga('data-subject')||'Tu póliza - Grupo Lafuente';
+    var body=_ga('data-body')||('Hola '+nombre+',\n\nTe adjuntamos tu póliza en este correo. Cualquier consulta quedamos a disposición.\n\nSaludos,\nGrupo Lafuente');
     var wrap=document.createElement('div');
     wrap.style.cssText='margin-top:8px;padding:11px;background:#0e1830;border:1px solid #2c416e;border-radius:10px';
     wrap.innerHTML=
@@ -2973,6 +2998,40 @@ function _openMailEditor(fid,to,nombre,btn){
   }catch(e){ try{btn._editorOpen=0;}catch(_e){} }
 }
 window._openMailEditor=_openMailEditor;
+/* ===== Aviso de renovacion con la poliza adjunta =====
+   Lo llama el boton Enviar de la solapa Renovaciones: busca el PDF en la
+   carpeta de Drive (primero por numero de poliza, despues por apellido) y
+   deja los dos botones con el mensaje de renovacion ya escrito y editable.
+   Si el PDF no esta, igual se puede avisar: por WhatsApp sin link, y por
+   mail con un mailto (el backend solo sabe mandar adjuntando el archivo). */
+window._envioRenov=async function(host,d){
+  try{
+    host.innerHTML='<span class="muted" style="font-size:12px">Buscando la p\u00f3liza en la carpeta de Drive\u2026</span>';
+    var c={nombre:_titulo(d.nombre||''),tel:d.tel||'',mail:d.mail||''};
+    var venc=d.ven?String(d.ven).split('-').reverse().join('/'):'';
+    var det=(d.comp||'')+(d.ramo?' ('+d.ramo+')':'')+(d.nro?' N\u00b0 '+d.nro:'');
+    var asunto='Renovaci\u00f3n de tu p\u00f3liza'+(d.nro?(' N\u00b0 '+d.nro):'')+' - Grupo Lafuente';
+    var cuerpo='Hola '+c.nombre+',\n\nTe recordamos que tu p\u00f3liza de '+det+' vence el '+venc+'.\nQuedamos a disposici\u00f3n para coordinar la renovaci\u00f3n.\n\nSaludos,\nGrupo Lafuente';
+    var msgWa=function(link){ return 'Hola '+c.nombre+', \u00bfc\u00f3mo and\u00e1s? Te recuerdo que tu p\u00f3liza de '+det+' vence el '+venc+'. \u00bfCoordinamos la renovaci\u00f3n?'+(link?(' Te dejo la p\u00f3liza ac\u00e1: '+link):'')+' Cualquier consulta quedo a disposici\u00f3n. Saludos, Grupo Lafuente.'+_igLinea(); };
+    if(!BK_OK) await bk({action:'ping'});
+    var r=null;
+    if(d.nro) r=await bk({action:'driveFind',q:String(d.nro)},25000);
+    if(!(r&&r.ok&&r.files&&r.files.length) && d.nombre) r=await bk({action:'driveFind',q:String(d.nombre)},25000);
+    var f=(r&&r.ok&&r.files&&r.files.length)?r.files[0]:null;
+    var cab, bot;
+    if(f){
+      cab='\ud83d\udcc4 <a href="'+_a(f.url||'')+'" target="_blank" rel="noopener" style="color:#9ec1ff;font-size:12.5px">'+_esc(f.name||'la p\u00f3liza')+'</a>';
+      bot=_botonesEnvio(f.id,f.url,c,{msg:msgWa(_linkPoliza(f.id,f.url)),subject:asunto,body:cuerpo});
+    } else {
+      cab=(r&&r.ok)?'<span style="color:#ffcf7a;font-size:12.5px">No encontr\u00e9 el PDF en la carpeta de Drive. Pod\u00e9s avisarle igual.</span>'
+                   :'<span style="color:#ff8585;font-size:12.5px">No pude buscar en Drive ('+_esc((r&&r.error)||'sin conexi\u00f3n')+'). Pod\u00e9s avisarle igual.</span>';
+      bot=_botonesEnvio('','',{nombre:c.nombre,tel:c.tel,mail:''},{msg:msgWa('')});
+      if(c.mail) bot+=' <a href="mailto:'+_a(c.mail)+'?subject='+encodeURIComponent(asunto)+'&body='+encodeURIComponent(cuerpo)+'" style="display:inline-block;background:#2f5fd0;color:#fff;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;text-decoration:none">\u2709 Mail sin adjunto</a>';
+    }
+    if(!bot) bot='<span class="muted" style="font-size:12px">Este cliente no tiene tel\u00e9fono ni mail cargado.</span>';
+    host.innerHTML='<div class="ia-envio" style="display:flex;flex-wrap:wrap;gap:9px;align-items:center">'+cab+' '+bot+'</div>';
+  }catch(e){ host.innerHTML='<span style="color:#ff8585;font-size:12.5px">Algo fall\u00f3 al preparar el env\u00edo.</span>'; }
+};
 /* Reconocer lo que pide aunque lo escriba corto, con faltas o sin acentos. */
 /* ===== Que modelo de Gemini usa el asistente =====
    El Apps Script arranca con 'gemini-flash-lite-latest', el mas chico de todos:
@@ -3069,7 +3128,11 @@ window.iaSend=async function(text){
 var CHIPS=['¿Qué vence esta semana?','Resumime la cartera','Pasame la póliza de ','Redactá un WhatsApp de renovación'];
 window.iaInit=function(){
   if(window._iaReady)return; window._iaReady=true;
-  var _im=document.getElementById('iaMsgs'); if(_im&&!_im._lqWired){_im._lqWired=1;_im.addEventListener('click',function(e){var b=e.target.closest('.lq-presu'); if(b){e.preventDefault();window._nuevoPresupuesto(b.getAttribute('data-cli'),b.getAttribute('data-nro'));return;} var sb=e.target.closest('.ia-sendmail'); if(sb){e.preventDefault();_openMailEditor(sb.getAttribute('data-fid'),sb.getAttribute('data-to'),sb.getAttribute('data-nombre'),sb);return;} var ob=e.target.closest('.ia-otro'); if(ob){e.preventDefault();var cnt=ob.closest('.ia-envio'); if(cnt){var cc={nombre:ob.getAttribute('data-nombre'),tel:ob.getAttribute('data-tel'),mail:ob.getAttribute('data-mail')}; cnt.innerHTML='Enviar a <b>'+_esc(cc.nombre)+'</b>: '+_botonesEnvio(ob.getAttribute('data-fid'),ob.getAttribute('data-link'),cc);} return;} var wb=e.target.closest('.ia-wa'); if(wb){e.preventDefault();_abrirParaElCliente(wb);_openWaEditor(wb.getAttribute('data-fid'),wb.getAttribute('data-tel'),wb.getAttribute('data-nombre'),wb.getAttribute('data-link'),wb);return;}});}
+/* El mismo cableado de los botones de envio, para poder usarlo tambien fuera
+   del chat (Renovaciones). */
+function _wireEnvio(el){ if(!el||el._lqWired)return; el._lqWired=1; el.addEventListener('click',function(e){var b=e.target.closest('.lq-presu'); if(b){e.preventDefault();window._nuevoPresupuesto(b.getAttribute('data-cli'),b.getAttribute('data-nro'));return;} var sb=e.target.closest('.ia-sendmail'); if(sb){e.preventDefault();_openMailEditor(sb.getAttribute('data-fid'),sb.getAttribute('data-to'),sb.getAttribute('data-nombre'),sb);return;} var ob=e.target.closest('.ia-otro'); if(ob){e.preventDefault();var cnt=ob.closest('.ia-envio'); if(cnt){var cc={nombre:ob.getAttribute('data-nombre'),tel:ob.getAttribute('data-tel'),mail:ob.getAttribute('data-mail')}; cnt.innerHTML='Enviar a <b>'+_esc(cc.nombre)+'</b>: '+_botonesEnvio(ob.getAttribute('data-fid'),ob.getAttribute('data-link'),cc);} return;} var wb=e.target.closest('.ia-wa'); if(wb){e.preventDefault();_abrirParaElCliente(wb);_openWaEditor(wb.getAttribute('data-fid'),wb.getAttribute('data-tel'),wb.getAttribute('data-nombre'),wb.getAttribute('data-link'),wb);return;}}); }
+window._wireEnvio=_wireEnvio;
+  _wireEnvio(document.getElementById('iaMsgs'));
   var ch=document.getElementById('iaChips');
   if(ch){ ch.innerHTML=CHIPS.map(function(c){return '<span class="chip-ia" style="background:#13203a;border:1px solid #2c416e;color:#bcd0ff;border-radius:999px;padding:6px 10px;font-size:12.5px;cursor:pointer">'+_esc(c)+'</span>';}).join('');
     [].forEach.call(ch.querySelectorAll('.chip-ia'),function(el){ el.onclick=function(){ var t=el.textContent; if(/\s$/.test(t)){ var ip=document.getElementById('iaInp'); if(ip){ip.value=t; ip.focus();} } else { iaSend(t); } }; }); }
