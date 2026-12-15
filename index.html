@@ -2437,8 +2437,14 @@ function _wireVRFicha(o){
   function ofrSel(){return [].slice.call(ficha.querySelectorAll('[data-ofr]:checked')).map(function(c){return c.getAttribute('data-ofr');}).join(', ');}
   async function saveScalars(withCal){
     _msg('vrStatus','Guardando…');
+    /* OJO: la fecha, la hora y el tilde de agendar se leen ACA, antes de guardar.
+       Mas abajo corre renderVR(), que rehace la pantalla, y si se leyeran despues
+       el campo de fecha puede venir vacio: el codigo creeria que no hay reunion
+       y le borraria el evento del calendario al responsable. */
+    var _proxIso=val('#vrProx'), _horaSel=val('#vrProxH');
+    var _agEl=ficha.querySelector('#vrAgendar'), _agendar=_agEl?_agEl.checked:true;
     var fields={Estado:val('#vrEstado'),Prioridad:segval('prio'),Responsable:segval('resp'),Hijos:segval('hijos'),
-      Proximo:_iso2dmy(val('#vrProx')),'Proximo Hora':val('#vrProxH'),
+      Proximo:_iso2dmy(_proxIso),'Proximo Hora':_horaSel,
       Telefono:val('[data-vf="telefono"]'),Mail:val('[data-vf="mail"]'),Nacimiento:_iso2dmy(val('[data-vf="nacimiento"]')),
       'Cuit o Dni':(val('[data-vf="dni"]')||o.doc||''),Propuesta:val('[data-vf="propuesta"]'),Ofrecido:ofrSel(),
       Cliente:o.cli||'',Actualizado:_todayDmy()};
@@ -2446,7 +2452,7 @@ function _wireVRFicha(o){
     if(!r||!r.ok){_msg('vrStatus','Error al guardar','#c0392b');return;}
     renderVR();
     if(withCal){
-      var proxIso=val('#vrProx'); var hora=val('#vrProxH'); var ag=ficha.querySelector('#vrAgendar'); var agendar=ag?ag.checked:true;
+      var proxIso=_proxIso, hora=_horaSel, agendar=_agendar;
       var evId=(DATA.vr.fichas[id]||{}).calEventId||'';
       var RESP_MAIL={'Javier':'javierlafuente88@gmail.com','Martín':'martinfr03@gmail.com','Martin':'martinfr03@gmail.com','Mary':'marypeverelli88@gmail.com'};
       var _resp=fields.Responsable||'';
