@@ -900,7 +900,7 @@ function openPol(mode,p){
     const val=String(v[fl.k]==null?'':v[fl.k]).replace(/"/g,'&quot;');
     let inp;
     if(fl.t==='select'){inp='<select data-pf="'+fl.k+'">'+fl.opts.map(o=>'<option'+(String(o)===String(v[fl.k]||'')?' selected':'')+'>'+o+'</option>').join('')+'</select>';}
-    else if(fl.t==='date'){inp='<input type="date" data-pf="'+fl.k+'" value="'+val+'">';}
+    else if(fl.t==='date'){inp='<input type="date" data-pf="'+fl.k+'" min="2000-01-01" max="2099-12-31" value="'+val+'">';}
     else if(fl.t==='list'){inp='<input data-pf="'+fl.k+'" list="'+fl.list+'" autocomplete="off" value="'+val+'">';}
     else{inp='<input data-pf="'+fl.k+'"'+(fl.t==='num'?' inputmode="decimal"':'')+' value="'+val+'">';}
     html+='<div><label>'+fl.l+'</label>'+inp+'</div>';
@@ -1000,6 +1000,16 @@ document.getElementById('tp').addEventListener('click',async e=>{
 var _fenvEl=document.getElementById('fenv'); if(_fenvEl)_fenvEl.addEventListener('change',render);
 document.getElementById('polSave').addEventListener('click',async ()=>{
   const f={};document.querySelectorAll('#polForm [data-pf]').forEach(el=>{f[el.dataset.pf]=el.value;});
+  /* El campo de fecha deja escribir anios de 5 cifras (12027). Si eso pasaba,
+     la conversion de abajo no agarraba y se guardaba crudo en la planilla,
+     rompiendo el vencimiento de esa poliza. Ahora se corta antes. */
+  var _fmal='';
+  [['Incio vigencia','Vigencia desde'],['Fin de Vigencia','Vigencia hasta']].forEach(par=>{
+    var v=String(f[par[0]]||''); if(!v||_fmal)return;
+    var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v); var y=m?+m[1]:0;
+    if(!m||y<2000||y>2099)_fmal=par[1];
+  });
+  if(_fmal){ var _me=document.getElementById('polMsg'); if(_me)_me.innerHTML='<span style="color:#ff8585">La fecha de \u201c'+_fmal+'\u201d quedo mal cargada. Revisala: el anio tiene que ser de 4 cifras.</span>'; return; }
   ['Incio vigencia','Fin de Vigencia'].forEach(k=>{const mm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(f[k]||''));if(mm)f[k]=mm[3]+'/'+mm[2]+'/'+mm[1];});
   ['Premio','Cuota mensual'].forEach(k=>{const n=num(f[k]);f[k]=(n==null?'':n);});
   ['Asegurado','Cuit o Dni','Compañia','Seccion','Poliza','Descripcion'].forEach(k=>{if(typeof f[k]==='string')f[k]=f[k].trim();});
@@ -1819,7 +1829,7 @@ window.PDFIMP=(function(){
     d.operacion=pick(t,[/(?:Operaci[oó]n|Motivo del Endoso|Movimiento|Tipo de emisi[oó]n)\s*:?\s*((?:Nueva|Renovaci[oó]n(?:\s+autom[aá]tica)?|Renueva|Adicional|Endoso|Emisi[oó]n de Poliza|Emisi[oó]n|Anulaci[oó]n|Modificaci[oó]n|Pr[oó]rroga|Rehabilitaci[oó]n|Cancelaci[oó]n|REN)\b[A-Za-zÁÉÍÓÚ ]*?)(?:\s{2,}|\d{3,}|\n|$)/i]);
     return d;
   }
-  var COMPANY_MAP={'RIO URUGUAY':'RUS','SWISS MEDICAL':'SMG','MERCANTIL ANDINA':'MERCANTIL','LA SEGUNDA':'LA 2DA','SAN CRISTOBAL':'San Cristobal'};
+  var COMPANY_MAP={'RIO URUGUAY':'RUS','SWISS MEDICAL':'SMG','MERCANTIL ANDINA':'MERCANTIL','LA SEGUNDA':'LA 2DA','SAN CRISTOBAL':'SAN CRISTOBAL'};
   function mapSeccion(s){ if(!s)return ''; var u=s.toUpperCase();
     if(/AUTOMOTOR|AUTOMOVIL|AUTOMÓVIL/.test(u)) return /FLOTA/.test(u)?'AUTOMOTOR FLOTA':'AUTOMOTOR';
     if(/MOTO/.test(u)) return 'MOTO';
@@ -1882,9 +1892,15 @@ window.PDFIMP=(function(){
     if(months>=0.5)return 'Mensual'; return '';
   }
 
-  function setF(k,v){var el=document.querySelector('#polForm [data-pf="'+k+'"]');if(el&&v!=null&&v!==''){el.value=v;}}
+  var _puestoPorPdf=[];
+  function setF(k,v){var el=document.querySelector('#polForm [data-pf="'+k+'"]');if(el&&v!=null&&v!==''){el.value=v;_puestoPorPdf.push(k);}}
   function fill(d){
     if(!document.getElementById('polForm')||!document.querySelector('#polForm [data-pf]')){ if(typeof window.openPol==='function')window.openPol('add',null); }
+    /* Si antes se importo otro PDF, se borra SOLO lo que puso ese import. Si no,
+       los datos que el PDF nuevo no trae quedan del anterior y se mezclan dos
+       clientes en la misma poliza. Lo que escribiste a mano no se toca. */
+    _puestoPorPdf.forEach(function(k){var el=document.querySelector('#polForm [data-pf="'+k+'"]');if(el){if(el.tagName==='SELECT')el.selectedIndex=0;else el.value='';}});
+    _puestoPorPdf=[];
     setF('Asegurado',d.asegurado);
     setF('Cuit o Dni',d.cuit_dni);
     setF('Compañia',d.compania);
@@ -1914,6 +1930,7 @@ window.PDFIMP=(function(){
       }
       var d=parse(text);
       fill(d);
+      st(d.asegurado?('\u2713 Le\u00eddo: '+d.asegurado):'\u2713 PDF le\u00eddo');
       return d;
     }catch(e){ st('Error al leer el PDF: '+e.message); throw e; }
   }
