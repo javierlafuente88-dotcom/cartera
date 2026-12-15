@@ -3033,8 +3033,16 @@ window._envioRenov=async function(host,d){
      numero, no pegado a otros digitos (asi 4288550 no matchea 42885501). */
   function esDeLaPoliza(f){
     if(!nro||!f||!f.name)return false;
-    var n=nro.replace(/^0+/,'')||nro;
-    try{ return new RegExp('(^|[^0-9])'+n+'([^0-9]|$)').test(String(f.name)); }catch(e){ return String(f.name).indexOf(n)>=0; }
+    var nom=String(f.name), cands=[nro];
+    /* los ceros de adelante solo se sacan si el numero es todo digitos:
+       en 01-08-07-30182725 (San Cristobal) el cero es parte del numero */
+    if(/^\d+$/.test(nro)){ var z=nro.replace(/^0+/,''); if(z&&z!==nro)cands.push(z); }
+    for(var i=0;i<cands.length;i++){
+      var n=cands[i].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      try{ if(new RegExp('(^|[^0-9])'+n+'([^0-9]|$)').test(nom))return true; }
+      catch(e){ if(nom.indexOf(cands[i])>=0)return true; }
+    }
+    return false;
   }
   function botones(f){
     if(f) return _botonesEnvio(f.id,f.url,c,{msg:msgWa(_linkPoliza(f.id,f.url)),subject:asunto,body:cuerpo});
