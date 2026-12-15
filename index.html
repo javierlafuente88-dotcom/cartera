@@ -1834,11 +1834,15 @@ window.PDFIMP=(function(){
     for(var qi=0;qi<_ln.length;qi++){
       if(/(?:(?:Cuota|Nro)\s+)?(?:Vencimiento|Vto\.?\s*Asegu\.?)\s+Importe/i.test(_ln[qi])){
         for(var qk=qi+1;qk<Math.min(qi+6,_ln.length);qk++){
-          /* La linea de la cuota es "1 03.12.2026   286594,63": primero se saca
-             la fecha y despues se mira columna por columna, no con una busqueda
-             suelta de montos, porque esa agarra "594,63", un pedazo del numero. */
+          /* Las lineas del plan vienen asi: "1 03.12.2026   286594,63" en Mercantil
+             y "03/12/2026  24.921,10  Rec. Financiero  2.590,08" en Integrity,
+             porque el lector de PDF junta las dos columnas del cuadro en un solo
+             renglon. Se saca la fecha y se toma el PRIMER monto, que es el importe
+             de la cuota; el ultimo seria el recargo financiero. Se mira columna por
+             columna y no con una busqueda suelta, que agarraria "594,63", un pedazo
+             del numero. */
           var _cols=String(_ln[qk]).replace(/\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}/g,' ').trim().split(/\s+/);
-          var _imp=''; for(var ci=0;ci<_cols.length;ci++){ if(/^\d{1,3}(?:\.\d{3})*,\d{2}$|^\d+,\d{2}$|^\d{4,}$/.test(_cols[ci])) _imp=_cols[ci]; }
+          var _imp=''; for(var ci=0;ci<_cols.length;ci++){ if(/^\d{1,3}(?:\.\d{3})*,\d{2}$|^\d+,\d{2}$|^\d{4,}$/.test(_cols[ci])){ _imp=_cols[ci]; break; } }
           if(_imp){ d.cuota=toNum(_imp,'ar'); break; }
         }
         break;
