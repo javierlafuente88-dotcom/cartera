@@ -1760,7 +1760,13 @@ window.PDFIMP=(function(){
   function isInsCuit(dg){ return !!INS_DIGITS[dg]; }
   var MES={enero:'01',febrero:'02',marzo:'03',abril:'04',mayo:'05',junio:'06',julio:'07',agosto:'08',septiembre:'09',setiembre:'09',octubre:'10',noviembre:'11',diciembre:'12'};
   function esDate(s){var m=s&&s.match(/(\d{1,2})\s+([A-Za-zÁÉÍÓÚáéíóú]+)\s+de\s+(\d{4})/);if(!m)return '';var mm=MES[m[2].toLowerCase()];if(!mm)return '';return (m[1].length<2?'0'+m[1]:m[1])+'/'+mm+'/'+m[3];}
-  function normPoliza(s){ if(!s)return ''; var f=s.split(/[\/\s]/)[0]; return f.replace(/\./g,''); }
+  function normPoliza(s){ if(!s)return ''; var f=s.split(/[\/\s]/)[0]; f=f.replace(/\./g,'');
+    /* Integrity escribe el numero con ceros adelante (000003903778) y en la
+       planilla va sin ellos. Se sacan solo si son dos o mas y el numero es todo
+       digitos: los de San Cristobal (01-08-01-...) llevan guiones y ahi el cero
+       es parte del numero, no relleno. */
+    if(/^0{2,}\d+$/.test(f)) f=f.replace(/^0+/,'');
+    return f; }
   function toNum(s,style){ if(s==null)return '';s=(''+s).replace(/[^\d.,]/g,'');if(!s)return '';
     if(style==='us')s=s.replace(/,/g,''); else if(style==='ar')s=s.replace(/\./g,'').replace(',','.');
     else{ if(s.indexOf(',')>-1&&s.indexOf('.')>-1){ if(s.lastIndexOf(',')>s.lastIndexOf('.'))s=s.replace(/\./g,'').replace(',','.'); else s=s.replace(/,/g,''); } else if(s.indexOf(',')>-1){ var d=s.split(',').pop(); s=(d.length===2)?s.replace(',','.'):s.replace(/,/g,''); } else { var dd=s.split('.').pop(); if(s.indexOf('.')>-1&&dd.length===3)s=s.replace(/\./g,''); } }
