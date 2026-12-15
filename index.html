@@ -2474,7 +2474,15 @@ function _wireVRFicha(o){
     _msg('vrStatus','✓ Guardado','#0f766e');
   }
   // segmentos
-  [].forEach.call(ficha.querySelectorAll('.seg'),function(g){ g.addEventListener('click',function(e){var b=e.target.closest('.segb'); if(!b)return; [].forEach.call(g.querySelectorAll('.segb'),function(x){x.classList.remove('on');}); b.classList.add('on'); saveScalars(false);}); });
+  [].forEach.call(ficha.querySelectorAll('.seg'),function(g){ g.addEventListener('click',async function(e){var b=e.target.closest('.segb'); if(!b)return; [].forEach.call(g.querySelectorAll('.segb'),function(x){x.classList.remove('on');}); b.classList.add('on');
+    /* Si cambia el responsable y hay una reunion agendada, la reunion tiene que
+       pasar al calendario del nuevo responsable: por eso este caso se guarda
+       tocando el calendario, y el resto de los botones no. */
+    var _pe=ficha.querySelector('#vrProx');
+    var _conCal=(g.getAttribute('data-seg')==='resp')&&!!(_pe&&_pe.value);
+    await saveScalars(_conCal);
+    if(_conCal&&window.openVRFicha)window.openVRFicha(id);
+  }); });
   // selects / dates (auto-guardado)
   ['#vrEstado','[data-ofr]'].forEach(function(s){[].forEach.call(ficha.querySelectorAll(s),function(e){e.addEventListener('change',function(){saveScalars(false);});});});
   ['[data-vf="telefono"]','[data-vf="mail"]','[data-vf="nacimiento"]','[data-vf="dni"]','[data-vf="propuesta"]'].forEach(function(s){var e=ficha.querySelector(s); if(e)e.addEventListener('change',function(){saveScalars(false);});});
