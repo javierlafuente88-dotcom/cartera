@@ -1009,7 +1009,7 @@ document.getElementById('polSave').addEventListener('click',async ()=>{
     var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v); var y=m?+m[1]:0;
     if(!m||y<2000||y>2099)_fmal=par[1];
   });
-  if(_fmal){ var _me=document.getElementById('polMsg'); if(_me)_me.innerHTML='<span style="color:#ff8585">La fecha de \u201c'+_fmal+'\u201d quedo mal cargada. Revisala: el anio tiene que ser de 4 cifras.</span>'; return; }
+  if(_fmal){ var _me=document.getElementById('polMsg'); if(_me)_me.innerHTML='<span style="color:#ff8585">La fecha de \u201c'+_fmal+'\u201d quedó mal cargada. Revisála: el año tiene que ser de 4 cifras.</span>'; return; }
   ['Incio vigencia','Fin de Vigencia'].forEach(k=>{const mm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(f[k]||''));if(mm)f[k]=mm[3]+'/'+mm[2]+'/'+mm[1];});
   ['Premio','Cuota mensual'].forEach(k=>{const n=num(f[k]);f[k]=(n==null?'':n);});
   ['Asegurado','Cuit o Dni','Compañia','Seccion','Poliza','Descripcion'].forEach(k=>{if(typeof f[k]==='string')f[k]=f[k].trim();});
