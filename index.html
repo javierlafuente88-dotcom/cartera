@@ -357,7 +357,12 @@ const BACKEND_URL='https://script.google.com/macros/s/AKfycbwYf1mzOHw8-8SJvbd9Ht
 let BK_OK=false;
 function setDot(){var e=document.getElementById('bkstatus');if(!e)return;e.innerHTML='<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+(BK_OK?'#37c66b':'#ff5a5a')+';margin-right:6px;vertical-align:middle"></span>'+(BK_OK?'Conectado al sheet (edición activa)':'Sin conexión con el sheet — no guardes cambios');e.style.color=BK_OK?'#5fd98a':'#ff8585';}
 var BK_TOKEN="",BK_USER=null;
-function bk(params,timeoutMs){if(window.BK_TOKEN&&params&&!params.tk&&params.action!=="auth"){params=Object.assign({},params,{tk:window.BK_TOKEN});}return new Promise(function(res){var done=false;var cb='__bk_'+Math.floor(Math.random()*1e9);var s=document.createElement('script');window[cb]=function(d){if(done)return;done=true;try{delete window[cb];}catch(e){}if(s.parentNode)s.parentNode.removeChild(s);BK_OK=!!(d&&d.ok);setDot();res(d);};var qs=Object.keys(params).map(function(k){return k+'='+encodeURIComponent(params[k]);}).join('&');s.src=BACKEND_URL+'?'+qs+'&callback='+cb;s.onerror=function(){if(done)return;done=true;BK_OK=false;setDot();res({ok:false,error:'sin_conexion'});};document.head.appendChild(s);setTimeout(function(){if(done)return;done=true;BK_OK=false;setDot();res({ok:false,error:'timeout'});},timeoutMs||13000);});}
+/* El cartel de conexion mira SOLO a la planilla. Las acciones de IA, la busqueda
+   en Drive y el envio del PDF no la tocan: si la IA no encuentra nada, tarda o el
+   modelo esta saturado, eso NO es una desconexion y no tiene que encender el cartel
+   rojo de "no guardes cambios". Y que el backend conteste, aunque conteste un error,
+   ya prueba que la conexion esta viva: solo un problema de sesion deja sin guardar. */
+function bk(params,timeoutMs){if(window.BK_TOKEN&&params&&!params.tk&&params.action!=="auth"){params=Object.assign({},params,{tk:window.BK_TOKEN});}var _tocaSheet=!/^(ai|driveFind|driveShare|sendPoliza)$/.test(String((params&&params.action)||''));return new Promise(function(res){var done=false;var cb='__bk_'+Math.floor(Math.random()*1e9);var s=document.createElement('script');window[cb]=function(d){if(done)return;done=true;try{delete window[cb];}catch(e){}if(s.parentNode)s.parentNode.removeChild(s);var _be=String((d&&d.error)||'');if(d&&(d.ok||!/autoriz|sesi[oó]n|token|^tk_|backend_viejo/i.test(_be)))BK_OK=true;else if(_tocaSheet)BK_OK=false;setDot();res(d);};var qs=Object.keys(params).map(function(k){return k+'='+encodeURIComponent(params[k]);}).join('&');s.src=BACKEND_URL+'?'+qs+'&callback='+cb;s.onerror=function(){if(done)return;done=true;if(_tocaSheet){BK_OK=false;setDot();}res({ok:false,error:'sin_conexion'});};document.head.appendChild(s);setTimeout(function(){if(done)return;done=true;if(_tocaSheet){BK_OK=false;setDot();}res({ok:false,error:'timeout'});},timeoutMs||13000);});}
 function nk(s){return String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9]/g,'');}
 /* Con USE_BACKEND_DATA en true los datos NO se leen mas de la planilla publica:
    van por el Apps Script, que exige token. Ponelo en true cuando publiques el backend nuevo. */
@@ -2848,6 +2853,27 @@ function _botonesEnvio(fid,url,c,extra){
   if(c.mail) out+='<button class="ia-sendmail"'+EX+' data-fid="'+_a(String(fid||''))+'" data-to="'+_a(String(c.mail||''))+'" data-nombre="'+_a(_titulo(c.nombre))+'" style="display:inline-block;background:#2f5fd0;color:#fff;border:0;border-radius:8px;padding:4px 11px;font-size:12.5px;font-weight:700;cursor:pointer;margin:3px 3px 0 0">✉️ Enviar por email</button>';
   return out;
 }
+/* Si en Drive no hay PDF, no me quedo en la nada: busco el cliente en la cartera
+   y le muestro lo que figura en el registro. El buscador de Drive compara contra
+   el nombre del archivo, asi que puede no encontrar a alguien que si esta cargado. */
+function _regDeCandidatos(q){ try{
+  var cands=_candidatos(q); if(!cands.length) return '';
+  var out=[];
+  cands.slice(0,3).forEach(function(c){
+    var ps=(DATA.polizas||[]).filter(function(p){ return p.cli===c.nombre && !p.anulada; });
+    if(!ps.length) return;
+    var filas=ps.slice(0,12).map(function(p){
+      return '&bull; '+_esc(p.comp||'—')+(p.ramo?(' '+_esc(p.ramo)):'')
+           +(p.nro?(' — N° '+_esc(p.nro)):'')
+           +(p.ven?(' — vence '+_esc(_dmyG(p.ven))):'')
+           +(p.pm?(' — cuota '+_m2(p.pm)):'');
+    }).join('<br>');
+    var btn=_lqRowBtns(c.nombre,_telOf({cli:c.nombre,doc:c.doc,tel:c.tel}),(ps[0]&&ps[0].ramo)||'',(ps[0]&&ps[0].nro)||null,false);
+    out.push('<b>'+_esc(c.nombre)+'</b> — '+ps.length+' póliza'+(ps.length!==1?'s':'')+' en el registro:<br>'
+            +filas+(ps.length>12?('<br>…y '+(ps.length-12)+' más.'):'')+btn);
+  });
+  return out.join('<br><br>');
+}catch(e){ return ''; } }
 function _renderArchivos(files,q,total){
   var items=(files||[]).map(function(f){
     var c=_ctoDeArchivo(f.name,q);
@@ -3234,7 +3260,7 @@ window.iaSend=async function(text){
         window._ULTBUS={q:q,files:dr.files.slice(0,8),total:dr.count||dr.files.length,ts:Date.now()};
         wait.innerHTML=_renderArchivos(dr.files,q,dr.count);
       } else {
-        wait.innerHTML='No encontré ninguna póliza con eso en la carpeta. Probá con el número de póliza o el apellido tal como está escrito en el nombre del archivo.';
+        var _reg=_regDeCandidatos(q);if(_reg) wait.innerHTML='El PDF no está en la carpeta de Drive, pero en el registro sí lo tengo:<br><br>'+_reg;else wait.innerHTML='No encontré nada con eso: ni el PDF en la carpeta ni el cliente en el registro. Probá con el número de póliza o el apellido tal como está escrito.';
       }
     } else {
       var de=(dr&&dr.error)||'sin_conexion';
